@@ -1,5 +1,12 @@
 from django.contrib import admin
-from .models import LandlordProfile, PasswordResetCode, SMSRetryMessage, Tenant, House, Payment, FlatBuilding, RentCharge, Issue
+from .models import (LandlordProfile, PasswordResetCode, SMSRetryMessage, Tenant, House,
+                     Payment, FlatBuilding, RentCharge, Issue, UserRole, Organisation,
+                     OrganisationMembership, PropertyOwnership, PropertyManagerAssignment,
+                     PropertyManagerInvitation, PropertyAuditEvent, LeaseTemplate,
+                     PropertyRule, PropertyValuation, Lease, LeaseVersion, LeaseAcknowledgement,
+                     MarketplaceListing, SavedOpportunity, InvestmentEnquiry,
+                     InstitutionalAccessGrant, MarketInsightSnapshot,
+                     SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage)
 from django.contrib.auth.models import Group
 from rest_framework.authtoken.models import Token
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
@@ -167,3 +174,35 @@ class SMSRetryMessageAdmin(admin.ModelAdmin):
     list_filter = ("status", "provider")
     search_fields = ("to_number", "message", "last_error")
     readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(UserRole, OrganisationMembership, PropertyOwnership,
+                PropertyManagerAssignment, PropertyManagerInvitation, PropertyAuditEvent)
+class PhaseOneAccessAdmin(admin.ModelAdmin):
+    list_display = ("__str__",)
+
+
+@admin.register(Organisation)
+class OrganisationAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "created_by", "is_active", "created_at")
+    search_fields = ("name", "slug", "created_by__username")
+
+
+@admin.register(LeaseTemplate, PropertyRule, PropertyValuation, Lease, LeaseVersion, LeaseAcknowledgement)
+class LeaseAdmin(admin.ModelAdmin):
+    list_display = ("__str__",)
+
+
+@admin.register(MarketplaceListing, SavedOpportunity, InvestmentEnquiry)
+class MarketplaceAdmin(admin.ModelAdmin):
+    list_display = ("__str__",)
+
+
+@admin.register(InstitutionalAccessGrant, MarketInsightSnapshot)
+class InsightsAdmin(admin.ModelAdmin):
+    list_display = ("__str__",)
+
+
+@admin.register(SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage)
+class SubscriptionAdmin(admin.ModelAdmin):
+    list_display = ("__str__",)

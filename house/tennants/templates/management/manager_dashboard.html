@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Manager Dashboard - PropertyEmpire{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manager <span>Portfolio</span></h1>
+        <p class="text-muted">Properties you own or have been explicitly assigned to manage.</p>
+    </div>
+    <a href="{% url 'management_assignments' %}" class="btn btn-secondary">Assignments</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card"><div class="stat-value">{{ buildings.count }}</div><div class="stat-label">Accessible Buildings</div></div>
+    <div class="stat-card"><div class="stat-value">{{ total_houses }}</div><div class="stat-label">Rental Units</div></div>
+    <div class="stat-card"><div class="stat-value">{{ occupied_houses }}</div><div class="stat-label">Occupied</div></div>
+    <div class="stat-card"><div class="stat-value">{{ vacant_houses }}</div><div class="stat-label">Vacant</div></div>
+    <div class="stat-card"><div class="stat-value">{{ occupancy_rate }}%</div><div class="stat-label">Occupancy Rate</div></div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h2 class="card-title">Managed properties</h2></div>
+    {% if buildings %}
+    <div class="table-container"><table><thead><tr><th>Building</th><th>Address</th><th>Units</th><th>Occupied</th><th>Access</th><th></th></tr></thead>
+    <tbody>{% for building in buildings %}<tr>
+        <td>{{ building.building_name }}</td><td>{{ building.address }}</td><td>{{ building.houses.count }}</td>
+        <td>{{ building.how_many_occupied }}</td>
+        <td>{% if building.user_id == request.user.id %}Owner{% else %}Assigned manager{% endif %}</td>
+        <td><a href="{% url 'building_detail' building.pk %}" class="btn btn-secondary btn-sm">Open</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty-state"><h3>No assigned properties</h3><p>An owner must invite you and you must accept the invitation before a portfolio appears here.</p></div>{% endif %}
+</div>
+{% if invitations %}<div class="card"><div class="card-header"><h2 class="card-title">Pending invitations</h2></div>
+{% for invitation in invitations %}<div class="detail-grid" style="margin:1rem;"><div><strong>{{ invitation.building.building_name }}</strong><br><span class="text-muted">Invited by {{ invitation.invited_by.username }}</span></div><div>
+<form method="post" action="{% url 'respond_to_invitation' invitation.token 'accept' %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary btn-sm">Accept</button></form>
+<form method="post" action="{% url 'respond_to_invitation' invitation.token 'decline' %}" style="display:inline;">{% csrf_token %}<button class="btn btn-secondary btn-sm">Decline</button></form>
+</div></div>{% endfor %}</div>{% endif %}
+{% endblock %}

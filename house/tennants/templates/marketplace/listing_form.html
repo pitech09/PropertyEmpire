@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Publish Opportunity - PropertyEmpire{% endblock %}
+{% block content %}<div class="page-header"><h1 class="page-title">Publish <span>Opportunity</span></h1><p class="text-muted">Only properties you own or are authorised to manage can be submitted.</p></div><div class="card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Submit for moderation</button> <a class="btn btn-secondary" href="{% url 'marketplace_list' %}">Cancel</a></form></div>{% endblock %}

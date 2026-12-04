@@ -1,0 +1,136 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.http import FileResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from tennants.forms import LeaseForm, LeaseReviewForm, LeaseTemplateForm, PropertyRuleForm
+from tennants.models import Lease, LeaseAcknowledgement, LeaseTemplate, LeaseVersion, PropertyRule, Tenant
+from tennants.services.leases import acknowledge_lease, issue_lease
+from tennants.services.property_access import accessible_buildings, can_access_building
+
+
+def _owner_leases(user):
+    return Lease.objects.filter(
+        house__flat_building__in=accessible_buildings(user, "leases")
+    ).select_related("house", "house__flat_building", "tenant", "template")
+
+
+def _configure_lease_form(form, user):
+    buildings = accessible_buildings(user, "leases")
+    form.fields["house"].queryset = form.fields["house"].queryset.filter(flat_building__in=buildings)
+    form.fields["tenant"].queryset = Tenant.objects.filter(house__flat_building__in=buildings, is_active=True)
+    form.fields["template"].queryset = LeaseTemplate.objects.filter(owner_user=user, is_active=True)
+    return form
+
+
+@login_required
+def lease_list(request):
+    return render(request, "leases/lease_list.html", {"leases": _owner_leases(request.user)})
+
+
+@login_required
+def lease_create(request):
+    form = _configure_lease_form(LeaseForm(request.POST or None), request.user)
+    if request.method == "POST" and form.is_valid():
+        lease = form.save(commit=False)
+        if not can_access_building(request.user, lease.house.flat_building, "leases"):
+            return HttpResponseForbidden("You are not authorised to create leases for this property.")
+        lease.created_by = request.user
+        template = lease.template
+        if template:
+            lease.custom_clauses = lease.custom_clauses or template.clauses
+            lease.rules_snapshot = template.rules or []
+        lease.save()
+        messages.success(request, f"Lease {lease.reference} saved as a draft.")
+        return redirect("lease_detail", pk=lease.pk)
+    return render(request, "leases/lease_form.html", {"form": form, "title": "Create lease"})
+
+
+@login_required
+def lease_detail(request, pk):
+    lease = get_object_or_404(Lease, pk=pk)
+    is_owner = _owner_leases(request.user).filter(pk=pk).exists()
+    tenant = Tenant.objects.filter(user=request.user, pk=lease.tenant_id).first()
+    if not is_owner and tenant is None:
+        return HttpResponseForbidden("You are not authorised to view this lease.")
+    return render(request, "leases/lease_detail.html", {
+        "lease": lease,
+        "versions": lease.versions.all(),
+        "latest_version": lease.latest_version,
+        "acknowledgement": LeaseAcknowledgement.objects.filter(
+            lease_version__lease=lease, tenant=lease.tenant
+        ).select_related("lease_version").order_by("-lease_version__version_number").first(),
+        "is_owner": is_owner,
+        "review_form": LeaseReviewForm(),
+    })
+
+
+@login_required
+@require_POST
+def lease_issue(request, pk):
+    lease = get_object_or_404(_owner_leases(request.user), pk=pk)
+    try:
+        issue_lease(lease, request.user)
+    except (PermissionError, ValueError) as exc:
+        return HttpResponseForbidden(str(exc))
+    messages.success(request, f"Lease {lease.reference} was issued as a new version.")
+    return redirect("lease_detail", pk=lease.pk)
+
+
+@login_required
+def lease_pdf(request, version_pk):
+    version = get_object_or_404(LeaseVersion.objects.select_related("lease", "lease__tenant"), pk=version_pk)
+    is_owner = _owner_leases(request.user).filter(pk=version.lease_id).exists()
+    is_tenant = Tenant.objects.filter(user=request.user, pk=version.lease.tenant_id).exists()
+    if not is_owner and not is_tenant:
+        return HttpResponseForbidden("You are not authorised to download this lease.")
+    response = FileResponse(version.pdf.open("rb"), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{version.lease.reference}-v{version.version_number}.pdf"'
+    return response
+
+
+@login_required
+def tenant_leases(request):
+    tenant = get_object_or_404(Tenant, user=request.user)
+    leases = Lease.objects.filter(tenant=tenant).prefetch_related("versions")
+    return render(request, "leases/tenant_leases.html", {"tenant": tenant, "leases": leases})
+
+
+@login_required
+@require_POST
+def tenant_review_lease(request, version_pk, decision):
+    tenant = get_object_or_404(Tenant, user=request.user)
+    version = get_object_or_404(LeaseVersion.objects.select_related("lease"), pk=version_pk)
+    if version.lease.tenant_id != tenant.pk or decision not in {"accept", "reject"}:
+        return HttpResponseForbidden("You are not authorised to review this lease.")
+    form = LeaseReviewForm(request.POST)
+    if form.is_valid():
+        acknowledge_lease(version, tenant, "accepted" if decision == "accept" else "rejected", form.cleaned_data["note"])
+        messages.success(request, "Lease acknowledgement recorded for this version.")
+    return redirect("tenant_leases")
+
+
+@login_required
+def lease_template_create(request):
+    form = LeaseTemplateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        template = form.save(commit=False)
+        template.owner_user = request.user
+        template.save()
+        return redirect("lease_create")
+    return render(request, "leases/lease_template_form.html", {"form": form})
+
+
+@login_required
+def property_rule_create(request, building_pk):
+    building = get_object_or_404(accessible_buildings(request.user, "leases"), pk=building_pk)
+    form = PropertyRuleForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        rule = form.save(commit=False)
+        rule.building = building
+        rule.created_by = request.user
+        rule.save()
+        return redirect("building_detail", pk=building.pk)
+    return render(request, "leases/property_rule_form.html", {"form": form, "building": building})

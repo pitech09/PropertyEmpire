@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Invite Property Manager - PropertyEmpire{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1 class="page-title">Invite a <span>Property Manager</span></h1></div>
+<div class="card" style="max-width:760px;">
+    <p>Property: <strong>{{ building.building_name }}</strong>. Ownership remains with you.</p>
+    <form method="post" class="form-grid">{% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}<div class="form-group{% if field.name == 'manager_email' %} full-width{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+        <div class="full-width"><button type="submit" class="btn btn-primary">Send invitation</button> <a href="{% url 'management_assignments' %}" class="btn btn-secondary">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

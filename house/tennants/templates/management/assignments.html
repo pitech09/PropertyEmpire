@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Property Assignments - PropertyEmpire{% endblock %}
+
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Property <span>Assignments</span></h1><p class="text-muted">Invite managers and revoke access without changing legal ownership.</p></div></div>
+<div class="card"><div class="card-header"><h2 class="card-title">Your properties</h2></div>
+{% for building in buildings %}<div class="card" style="margin:1rem;">
+    <div class="card-header"><h3>{{ building.building_name }}</h3><a href="{% url 'invite_manager' building.pk %}" class="btn btn-primary btn-sm">Invite manager</a></div>
+    {% for assignment in assignments %}{% if assignment.building_id == building.id %}<div class="detail-grid">
+        <div><strong>{{ assignment.manager.get_full_name|default:assignment.manager.username }}</strong><br><span class="text-muted">{{ assignment.manager.email }}</span></div>
+        <div>{{ assignment.get_status_display }}</div>
+        <div>{% if assignment.status != 'revoked' %}<form method="post" action="{% url 'revoke_assignment' assignment.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Revoke</button></form>{% endif %}</div>
+    </div>{% endif %}{% empty %}<p class="text-muted">No managers assigned.</p>{% endfor %}
+</div>{% empty %}<div class="empty-state"><h3>No owned properties</h3><p>Create a building first.</p></div>{% endfor %}
+</div>
+{% endblock %}

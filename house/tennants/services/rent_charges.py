@@ -16,8 +16,8 @@ from tennants.models import RentCharge, Tenant
 
 logger = logging.getLogger(__name__)
 
-# Safety cap: never chase more than 3 years of missed months per tenant.
-MAX_CATCH_UP_MONTHS = 36
+# Safety cap: never chase more than 2 years of missed months per tenant.
+MAX_CATCH_UP_MONTHS = 24
 
 
 def add_months(d, months):

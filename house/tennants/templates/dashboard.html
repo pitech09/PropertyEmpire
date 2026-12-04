@@ -17,6 +17,7 @@
         <div class="hero-actions" style="margin-top: 1rem;">
             <a href="{% url 'reports' %}" class="btn btn-primary"> View Reports</a>
             <a href="{% url 'rent_charge_bulk_create' %}" class="btn btn-secondary"> Bulk Create Charges</a>
+            <a href="{% url 'marketplace_list' %}" class="btn btn-secondary"> Marketplace</a>
         </div>
     </div>
 
@@ -149,6 +150,22 @@
         <a href="{% url 'expense_list' %}" class="action-tile tile-amber">
             <div class="tile-label">Expenses</div>
             <div class="tile-desc">Track property expenses</div>
+        </a>
+        <a href="{% url 'lease_list' %}" class="action-tile tile-blue">
+            <div class="tile-label">Lease Agreements</div>
+            <div class="tile-desc">Create, issue, and version leases</div>
+        </a>
+        <a href="{% url 'investment_dashboard' %}" class="action-tile tile-green">
+            <div class="tile-label">Investment Performance</div>
+            <div class="tile-desc">Compare occupancy, NOI, and yields</div>
+        </a>
+        <a href="{% url 'marketplace_my_listings' %}" class="action-tile tile-blue">
+            <div class="tile-label">Marketplace</div>
+            <div class="tile-desc">Publish opportunities and answer enquiries</div>
+        </a>
+        <a href="{% url 'institutional_dashboard' %}" class="action-tile tile-amber">
+            <div class="tile-label">Market Insights</div>
+            <div class="tile-desc">Aggregated market intelligence</div>
         </a>
         <a href="{% url 'worker_register' %}" class="action-tile">
             <div class="tile-label">Hire Workers</div>

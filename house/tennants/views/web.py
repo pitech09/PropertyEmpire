@@ -7,7 +7,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import serializers, generics
 from rest_framework.filters import OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
-from tennants.models import Tenant, House, HouseImage, Payment, FlatBuilding, RentCharge, Issue, PaymentRequest, LandlordProfile
+from tennants.models import (Tenant, House, HouseImage, Payment, FlatBuilding, RentCharge,
+                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership)
 from tennants.serializers import (TenantSerializer, HouseSerializer, PaymentSerializer,
                           FlatBuildingSerializer, RegisterAdminSerializer, AdminLoginSerializer, ForgotPasswordSerializer)
 import logging
@@ -73,6 +74,7 @@ from tennants.services.payment_requests import (
     reject_payment_request as service_reject_payment_request,
 )
 from decimal import Decimal
+from tennants.services.property_access import accessible_buildings, ensure_role
 
 
 
@@ -722,7 +724,7 @@ class BuildingListViewWeb(LoginRequiredMixin, ListView):
     context_object_name = 'buildings'
     
     def get_queryset(self):
-        return FlatBuilding.objects.filter(user=self.request.user)
+        return accessible_buildings(self.request.user)
 
 
 class BuildingCreateViewWeb(LoginRequiredMixin, CreateView):
@@ -733,8 +735,13 @@ class BuildingCreateViewWeb(LoginRequiredMixin, CreateView):
     
     def form_valid(self, form):
         form.instance.user = self.request.user
+        response = super().form_valid(form)
+        PropertyOwnership.objects.get_or_create(
+            building=self.object, defaults={"owner_user": self.request.user}
+        )
+        ensure_role(self.request.user, "owner")
         messages.success(self.request, 'Building created successfully!')
-        return super().form_valid(form)
+        return response
 
 
 class BuildingUpdateViewWeb(LoginRequiredMixin, UpdateView):
@@ -744,7 +751,7 @@ class BuildingUpdateViewWeb(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('building_list')
     
     def get_queryset(self):
-        return FlatBuilding.objects.filter(user=self.request.user)
+        return accessible_buildings(self.request.user)
     
     def form_valid(self, form):
         messages.success(self.request, 'Building updated successfully!')
@@ -757,7 +764,7 @@ class BuildingDeleteViewWeb(LoginRequiredMixin, DeleteView):
     success_url = reverse_lazy('building_list')
     
     def get_queryset(self):
-        return FlatBuilding.objects.filter(user=self.request.user)
+        return accessible_buildings(self.request.user)
     
     def delete(self, request, *args, **kwargs):
         # first check if building has houses and those houses have tenants
@@ -775,7 +782,7 @@ class BuildingDetailViewWeb(LoginRequiredMixin, DetailView):
     context_object_name = 'building'
     
     def get_queryset(self):
-        return FlatBuilding.objects.filter(user=self.request.user)
+        return accessible_buildings(self.request.user)
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -794,7 +801,7 @@ class HouseListViewWeb(LoginRequiredMixin, ListView):
     context_object_name = 'houses'
     
     def get_queryset(self):
-        queryset = House.objects.filter(user=self.request.user)
+        queryset = House.objects.filter(flat_building__in=accessible_buildings(self.request.user))
         # Optional filter by building
         building_id = self.request.GET.get('building')
         if building_id:
@@ -803,7 +810,7 @@ class HouseListViewWeb(LoginRequiredMixin, ListView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['buildings'] = FlatBuilding.objects.filter(user=self.request.user)
+        context['buildings'] = accessible_buildings(self.request.user)
         return context
 
 
@@ -816,11 +823,11 @@ class HouseCreateViewWeb(LoginRequiredMixin, CreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         # Only show user's buildings in dropdown
-        form.fields['flat_building'].queryset = FlatBuilding.objects.filter(user=self.request.user)
+        form.fields['flat_building'].queryset = accessible_buildings(self.request.user)
         return form
     
     def form_valid(self, form):
-        form.instance.user = self.request.user
+        form.instance.user = form.cleaned_data["flat_building"].user or self.request.user
         try:
             messages.success(self.request, 'House created successfully!')
             return super().form_valid(form)
@@ -836,11 +843,11 @@ class HouseUpdateViewWeb(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('house_list')
     
     def get_queryset(self):
-        return House.objects.filter(user=self.request.user)
+        return House.objects.filter(flat_building__in=accessible_buildings(self.request.user))
     
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
-        form.fields['flat_building'].queryset = FlatBuilding.objects.filter(user=self.request.user)
+        form.fields['flat_building'].queryset = accessible_buildings(self.request.user)
         return form
     
     def form_valid(self, form):
@@ -854,7 +861,7 @@ class HouseDeleteViewWeb(LoginRequiredMixin, DeleteView):
     success_url = reverse_lazy('house_list')
     
     def get_queryset(self):
-        return House.objects.filter(user=self.request.user)
+        return House.objects.filter(flat_building__in=accessible_buildings(self.request.user))
 
     def delete(self, request, *args, **kwargs):
         house = self.get_object()
@@ -874,7 +881,7 @@ class HouseDetailViewWeb(LoginRequiredMixin, DetailView):
     context_object_name = 'house'
     
     def get_queryset(self):
-        return House.objects.filter(user=self.request.user)
+        return House.objects.filter(flat_building__in=accessible_buildings(self.request.user))
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -962,7 +969,9 @@ class TenantListViewWeb(LoginRequiredMixin, ListView):
     context_object_name = 'tenants'
     
     def get_queryset(self):
-        queryset = Tenant.objects.filter(house__user=self.request.user)
+        queryset = Tenant.objects.filter(
+            house__flat_building__in=accessible_buildings(self.request.user, "tenants")
+        )
         # Optional filter by active status
         status = self.request.GET.get('status')
         if status == 'active':
@@ -982,8 +991,8 @@ class TenantCreateViewWeb(LoginRequiredMixin, CreateView):
         form = super().get_form(form_class)
         # Only show vacant houses
         form.fields['house'].queryset = House.objects.filter(
-            user=self.request.user, 
-            occupation=False
+            flat_building__in=accessible_buildings(self.request.user, "tenants"),
+            occupation=False,
         )
         return form
     
@@ -1024,12 +1033,16 @@ class TenantUpdateViewWeb(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('tenant_list')
     
     def get_queryset(self):
-        return Tenant.objects.filter(house__user=self.request.user)
+        return Tenant.objects.filter(
+            house__flat_building__in=accessible_buildings(self.request.user, "tenants")
+        )
     
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         # Show all user's houses
-        form.fields['house'].queryset = House.objects.filter(user=self.request.user)
+        form.fields['house'].queryset = House.objects.filter(
+            flat_building__in=accessible_buildings(self.request.user, "tenants")
+        )
         return form
     
     def form_valid(self, form):
@@ -1043,7 +1056,9 @@ class TenantDeleteViewWeb(LoginRequiredMixin, DeleteView):
     success_url = reverse_lazy('tenant_list')
     
     def get_queryset(self):
-        return Tenant.objects.filter(house__user=self.request.user)
+        return Tenant.objects.filter(
+            house__flat_building__in=accessible_buildings(self.request.user, "tenants")
+        )
 
 
 class TenantDetailViewWeb(LoginRequiredMixin, DetailView):
@@ -1052,7 +1067,9 @@ class TenantDetailViewWeb(LoginRequiredMixin, DetailView):
     context_object_name = 'tenant'
     
     def get_queryset(self):
-        return Tenant.objects.filter(house__user=self.request.user)
+        return Tenant.objects.filter(
+            house__flat_building__in=accessible_buildings(self.request.user, "tenants")
+        )
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

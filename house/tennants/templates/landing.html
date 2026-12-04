@@ -57,7 +57,7 @@
     </style>
 </head>
 <body>
-    <header class="header"><div class="header-inner"><a class="brand" href="{% url 'landing' %}">PropertyEmpire</a><nav class="nav" aria-label="Account navigation"><a class="signin" href="{% url 'login' %}">Sign in</a><a class="start" href="{% url 'register' %}">For landlords · Get started</a></nav></div></header>
+    <header class="header"><div class="header-inner"><a class="brand" href="{% url 'landing' %}">PropertyEmpire</a><nav class="nav" aria-label="Account navigation"><a href="{% url 'marketplace_list' %}">Marketplace</a><a class="signin" href="{% url 'login' %}">Sign in</a><a class="start" href="{% url 'register' %}">For landlords · Get started</a></nav></div></header>
     <main class="page">
         <section class="hero" aria-labelledby="search-title"><div class="kicker">Rental marketplace</div><h1 id="search-title">Find a place to call home</h1><p>Search houses by location or availability, then speak directly with the landlord.</p>
             <form class="search" action="{% url 'landing' %}" method="get" role="search"><label class="sr-only" for="property-search">Search rental houses</label><input id="property-search" name="q" type="search" value="{{ search_query }}" placeholder="Try: Maseru, 2 bedroom, available" autocomplete="off"><button type="submit">Search homes</button></form>

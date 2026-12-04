@@ -6,6 +6,7 @@ from phonenumber_field.modelfields import PhoneNumberField
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
 import logging
+import uuid
 
 logger = logging.getLogger(__name__)
 
@@ -215,6 +216,588 @@ class LandlordProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.get_full_name() or self.user.username} - {self.phone}"
+
+
+class LeaseTemplate(models.Model):
+    PROPERTY_TYPES = [
+        ("residential", "Residential"),
+        ("commercial", "Commercial"),
+        ("student", "Student accommodation"),
+    ]
+    owner_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lease_templates")
+    name = models.CharField(max_length=160)
+    property_type = models.CharField(max_length=20, choices=PROPERTY_TYPES, default="residential")
+    rules = models.JSONField(default=list, blank=True)
+    clauses = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("name", "-updated_at")
+
+    def __str__(self):
+        return self.name
+
+
+class PropertyRule(models.Model):
+    building = models.ForeignKey(FlatBuilding, on_delete=models.CASCADE, related_name="property_rules")
+    name = models.CharField(max_length=120)
+    description = models.TextField()
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="property_rules_created")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("name", "id")
+
+    def __str__(self):
+        return f"{self.building} - {self.name}"
+
+
+class PropertyValuation(models.Model):
+    building = models.ForeignKey(FlatBuilding, on_delete=models.CASCADE, related_name="valuations")
+    value = models.DecimalField(max_digits=14, decimal_places=2)
+    valuation_date = models.DateField()
+    source = models.CharField(max_length=160, blank=True)
+    notes = models.TextField(blank=True)
+    is_verified = models.BooleanField(default=False)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="property_valuations_created")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-valuation_date", "-created_at")
+
+    def clean(self):
+        if self.value is not None and self.value <= 0:
+            raise ValidationError({"value": "Property value must be greater than zero."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.building} - M{self.value} ({self.valuation_date})"
+
+
+class MarketplaceListing(models.Model):
+    LISTING_TYPES = [
+        ("sale", "Property for sale"),
+        ("rent", "Property for rent"),
+        ("commercial", "Commercial opportunity"),
+        ("residential_investment", "Residential investment"),
+        ("land", "Land or development opportunity"),
+    ]
+    PROPERTY_TYPES = [
+        ("residential", "Residential"),
+        ("commercial", "Commercial"),
+        ("industrial", "Industrial"),
+        ("student", "Student accommodation"),
+        ("mixed_use", "Mixed use"),
+        ("land", "Land"),
+    ]
+    STATUS_CHOICES = [
+        ("draft", "Draft"),
+        ("pending", "Pending moderation"),
+        ("published", "Published"),
+        ("archived", "Archived"),
+    ]
+    building = models.ForeignKey(
+        FlatBuilding, on_delete=models.PROTECT, related_name="marketplace_listings"
+    )
+    publisher = models.ForeignKey(User, on_delete=models.PROTECT, related_name="marketplace_listings")
+    listing_type = models.CharField(max_length=30, choices=LISTING_TYPES)
+    property_type = models.CharField(max_length=20, choices=PROPERTY_TYPES, default="residential")
+    title = models.CharField(max_length=180)
+    description = models.TextField()
+    asking_price = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    rental_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    number_of_units = models.PositiveIntegerField(default=0)
+    amenities = models.JSONField(default=list, blank=True)
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=64, blank=True)
+    include_investment_metrics = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft", db_index=True)
+    is_verified = models.BooleanField(default=False)
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-published_at", "-created_at")
+
+    def clean(self):
+        if self.asking_price is not None and self.asking_price <= 0:
+            raise ValidationError({"asking_price": "Asking price must be greater than zero."})
+        if self.rental_price is not None and self.rental_price <= 0:
+            raise ValidationError({"rental_price": "Rental price must be greater than zero."})
+        if self.number_of_units < 0:
+            raise ValidationError({"number_of_units": "Number of units cannot be negative."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.title
+
+
+class SavedOpportunity(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_opportunities")
+    listing = models.ForeignKey(MarketplaceListing, on_delete=models.CASCADE, related_name="saved_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "listing"), name="unique_saved_opportunity"),
+        ]
+        ordering = ("-created_at",)
+
+
+class InvestmentEnquiry(models.Model):
+    STATUS_CHOICES = [
+        ("open", "Open"),
+        ("responded", "Responded"),
+        ("closed", "Closed"),
+    ]
+    listing = models.ForeignKey(MarketplaceListing, on_delete=models.CASCADE, related_name="enquiries")
+    investor = models.ForeignKey(User, on_delete=models.PROTECT, related_name="investment_enquiries")
+    message = models.TextField()
+    contact_email = models.EmailField()
+    contact_phone = models.CharField(max_length=64, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="open", db_index=True)
+    response = models.TextField(blank=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+
+class InstitutionalAccessGrant(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="institutional_access_grants")
+    organisation = models.ForeignKey(
+        "Organisation", on_delete=models.SET_NULL, null=True, blank=True, related_name="institutional_grants"
+    )
+    can_view_insights = models.BooleanField(default=True)
+    can_export_reports = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    granted_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="institutional_grants_issued")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    @property
+    def is_current(self):
+        return self.is_active and (self.expires_at is None or self.expires_at >= timezone.now())
+
+
+class MarketInsightSnapshot(models.Model):
+    reporting_period = models.DateField(db_index=True)
+    location = models.CharField(max_length=160, blank=True, db_index=True)
+    property_type = models.CharField(max_length=20, blank=True, db_index=True)
+    listing_count = models.PositiveIntegerField(default=0)
+    available_unit_count = models.PositiveIntegerField(default=0)
+    average_rental_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    minimum_rental_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    maximum_rental_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    source_listing_ids = models.JSONField(default=list, blank=True)
+    coverage_note = models.TextField(
+        default="Based on published PropertyEmpire marketplace listings; not a complete market census."
+    )
+    generated_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="market_insight_snapshots")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-reporting_period", "location", "property_type")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("reporting_period", "location", "property_type"),
+                name="unique_market_insight_period_scope",
+            ),
+        ]
+
+
+class SubscriptionPlan(models.Model):
+    CATEGORY_CHOICES = [
+        ("individual", "Individual landlord"),
+        ("professional", "Professional manager"),
+        ("enterprise", "Enterprise"),
+        ("marketplace", "Marketplace"),
+        ("institutional", "Institutional"),
+    ]
+    BILLING_CYCLES = [
+        ("monthly", "Monthly"),
+        ("quarterly", "Quarterly"),
+        ("annual", "Annual"),
+        ("custom", "Custom"),
+    ]
+    name = models.CharField(max_length=120)
+    slug = models.SlugField(max_length=140, unique=True)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    billing_cycle = models.CharField(max_length=20, choices=BILLING_CYCLES, default="monthly")
+    property_limit = models.PositiveIntegerField(null=True, blank=True)
+    user_limit = models.PositiveIntegerField(null=True, blank=True)
+    features = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("category", "name")
+
+    def clean(self):
+        if self.price is not None and self.price < 0:
+            raise ValidationError({"price": "Plan price cannot be negative."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class Subscription(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending activation"),
+        ("trialing", "Trialing"),
+        ("active", "Active"),
+        ("past_due", "Past due"),
+        ("cancelled", "Cancelled"),
+    ]
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, related_name="subscriptions")
+    subscriber = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name="subscriptions")
+    organisation = models.ForeignKey(
+        "Organisation", on_delete=models.CASCADE, null=True, blank=True, related_name="subscriptions"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    external_reference = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def clean(self):
+        if bool(self.subscriber_id) == bool(self.organisation_id):
+            raise ValidationError("A subscription must belong to exactly one user or organisation.")
+        if self.ends_at and self.starts_at and self.ends_at < self.starts_at:
+            raise ValidationError("Subscription end cannot precede its start.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    @property
+    def is_current(self):
+        return self.status in {"trialing", "active"} and (self.ends_at is None or self.ends_at >= timezone.now())
+
+
+class SubscriptionChangeRequest(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending review"),
+        ("approved", "Approved"),
+        ("declined", "Declined"),
+    ]
+    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="change_requests")
+    requested_plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, related_name="change_requests")
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="subscription_change_requests")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    note = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class SubscriptionUsage(models.Model):
+    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="usage_records")
+    period_start = models.DateField()
+    period_end = models.DateField()
+    properties_count = models.PositiveIntegerField(default=0)
+    users_count = models.PositiveIntegerField(default=0)
+    marketplace_listings_count = models.PositiveIntegerField(default=0)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("subscription", "period_start", "period_end"), name="unique_subscription_usage_period"),
+        ]
+
+
+class Lease(models.Model):
+    STATUS_CHOICES = [
+        ("draft", "Draft"),
+        ("issued", "Issued for review"),
+        ("accepted", "Accepted"),
+        ("rejected", "Rejected"),
+        ("expired", "Expired"),
+    ]
+    PAYMENT_METHODS = [
+        ("cash", "Cash"),
+        ("mobile_money", "Mobile money"),
+        ("bank_transfer", "Bank transfer"),
+        ("cheque", "Cheque"),
+    ]
+    reference = models.CharField(max_length=32, unique=True, editable=False)
+    house = models.ForeignKey(House, on_delete=models.PROTECT, related_name="leases")
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="leases")
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="leases_created")
+    template = models.ForeignKey(LeaseTemplate, on_delete=models.SET_NULL, null=True, blank=True, related_name="leases")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft", db_index=True)
+    commencement_date = models.DateField()
+    termination_date = models.DateField()
+    monthly_rent = models.DecimalField(max_digits=12, decimal_places=2)
+    security_deposit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    payment_due_day = models.PositiveSmallIntegerField(default=1)
+    payment_methods = models.JSONField(default=list, blank=True)
+    late_payment_terms = models.TextField(blank=True)
+    utilities_terms = models.TextField(blank=True)
+    additional_charges = models.TextField(blank=True)
+    renewal_terms = models.TextField(blank=True)
+    notice_period = models.CharField(max_length=120, blank=True)
+    early_termination_terms = models.TextField(blank=True)
+    rules_snapshot = models.JSONField(default=list, blank=True)
+    custom_clauses = models.TextField(blank=True)
+    issued_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-updated_at",)
+
+    def clean(self):
+        if self.termination_date and self.commencement_date and self.termination_date < self.commencement_date:
+            raise ValidationError("Lease termination date cannot precede commencement date.")
+        if self.monthly_rent is not None and self.monthly_rent <= 0:
+            raise ValidationError({"monthly_rent": "Monthly rent must be greater than zero."})
+        if self.security_deposit is not None and self.security_deposit < 0:
+            raise ValidationError({"security_deposit": "Security deposit cannot be negative."})
+        if self.payment_due_day < 1 or self.payment_due_day > 31:
+            raise ValidationError({"payment_due_day": "Payment due day must be between 1 and 31."})
+        if self.house_id and self.tenant_id and self.tenant.house_id != self.house_id:
+            raise ValidationError("Lease tenant must currently be assigned to the lease house.")
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = f"PE-{timezone.now():%Y%m%d}-{uuid.uuid4().hex[:8].upper()}"
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    @property
+    def latest_version(self):
+        return self.versions.order_by("-version_number").first()
+
+    def __str__(self):
+        return self.reference
+
+
+class LeaseVersion(models.Model):
+    lease = models.ForeignKey(Lease, on_delete=models.CASCADE, related_name="versions")
+    version_number = models.PositiveIntegerField()
+    snapshot = models.JSONField(default=dict)
+    pdf = models.FileField(upload_to="leases/%Y/%m/")
+    content_hash = models.CharField(max_length=64)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="lease_versions_created")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-version_number",)
+        constraints = [
+            models.UniqueConstraint(fields=("lease", "version_number"), name="unique_lease_version_number"),
+        ]
+
+    def __str__(self):
+        return f"{self.lease.reference} v{self.version_number}"
+
+
+class LeaseAcknowledgement(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending review"),
+        ("accepted", "Accepted"),
+        ("rejected", "Rejected"),
+    ]
+    lease_version = models.ForeignKey(LeaseVersion, on_delete=models.CASCADE, related_name="acknowledgements")
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="lease_acknowledgements")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    note = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("lease_version", "tenant"), name="unique_lease_acknowledgement"),
+        ]
+
+    def clean(self):
+        if self.lease_version_id and self.tenant_id and self.lease_version.lease.tenant_id != self.tenant_id:
+            raise ValidationError("Acknowledgement tenant must match the lease tenant.")
+
+    def __str__(self):
+        return f"{self.lease_version} - {self.tenant} ({self.status})"
+
+
+class UserRole(models.Model):
+    ROLE_CHOICES = [
+        ("owner", "Property owner"),
+        ("manager", "Property manager"),
+        ("tenant", "Tenant"),
+        ("investor", "Investor"),
+        ("institutional", "Institutional user"),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="property_roles")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "role"), name="unique_user_property_role"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} - {self.get_role_display()}"
+
+
+class Organisation(models.Model):
+    name = models.CharField(max_length=160)
+    slug = models.SlugField(max_length=180, unique=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="created_organisations")
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("name",)
+
+    def __str__(self):
+        return self.name
+
+
+class OrganisationMembership(models.Model):
+    ROLE_CHOICES = [
+        ("owner", "Organisation owner"),
+        ("admin", "Organisation administrator"),
+        ("manager", "Property manager"),
+        ("member", "Member"),
+    ]
+    organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="organisation_memberships")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="member")
+    is_active = models.BooleanField(default=True)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("organisation", "user"), name="unique_organisation_membership"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} - {self.organisation}"
+
+
+class PropertyOwnership(models.Model):
+    building = models.OneToOneField(
+        FlatBuilding, on_delete=models.CASCADE, related_name="ownership_record"
+    )
+    owner_user = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, blank=True, related_name="owned_properties"
+    )
+    organisation = models.ForeignKey(
+        Organisation, on_delete=models.PROTECT, null=True, blank=True, related_name="owned_properties"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        if bool(self.owner_user_id) == bool(self.organisation_id):
+            raise ValidationError("A property must have exactly one individual or organisation owner.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    @property
+    def owner(self):
+        return self.owner_user or self.organisation
+
+    def __str__(self):
+        return f"{self.building} - {self.owner}"
+
+
+class PropertyManagerAssignment(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending invitation"),
+        ("accepted", "Accepted"),
+        ("declined", "Declined"),
+        ("revoked", "Revoked"),
+    ]
+    building = models.ForeignKey(FlatBuilding, on_delete=models.CASCADE, related_name="manager_assignments")
+    manager = models.ForeignKey(User, on_delete=models.PROTECT, related_name="property_assignments")
+    invited_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="sent_property_assignments")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    can_manage_property = models.BooleanField(default=True)
+    can_manage_tenants = models.BooleanField(default=False)
+    can_manage_leases = models.BooleanField(default=False)
+    can_manage_finance = models.BooleanField(default=False)
+    can_manage_expenses = models.BooleanField(default=False)
+    can_manage_maintenance = models.BooleanField(default=False)
+    can_view_reports = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("building", "manager"), name="unique_property_manager_assignment"),
+        ]
+
+    def __str__(self):
+        return f"{self.manager} - {self.building} ({self.status})"
+
+
+class PropertyManagerInvitation(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("accepted", "Accepted"),
+        ("declined", "Declined"),
+        ("expired", "Expired"),
+        ("cancelled", "Cancelled"),
+    ]
+    building = models.ForeignKey(FlatBuilding, on_delete=models.CASCADE, related_name="manager_invitations")
+    invited_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="manager_invitations_sent")
+    invited_user = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="manager_invitations_received")
+    invited_email = models.EmailField()
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    @property
+    def is_open(self):
+        return self.status == "pending" and self.expires_at >= timezone.now()
+
+    def __str__(self):
+        return f"{self.invited_email} - {self.building} ({self.status})"
+
+
+class PropertyAuditEvent(models.Model):
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="property_audit_events")
+    building = models.ForeignKey(FlatBuilding, on_delete=models.SET_NULL, null=True, blank=True, related_name="audit_events")
+    action = models.CharField(max_length=80)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.action} ({self.created_at:%Y-%m-%d %H:%M})"
 
 
 class PasswordResetCode(models.Model):

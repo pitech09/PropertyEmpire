@@ -8,6 +8,7 @@ from rest_framework import serializers, generics
 from rest_framework.filters import OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from tennants.models import Issue, Tenant, House, Payment, FlatBuilding, RentCharge, PaymentRequest
+from tennants.services.property_access import accessible_buildings
 from tennants.serializers import (TenantSerializer, HouseSerializer, PaymentSerializer,
                           FlatBuildingSerializer, RegisterAdminSerializer, AdminLoginSerializer,
                           ForgotPasswordSerializer, RentChargeSerializer)
@@ -102,7 +103,9 @@ class TenantListView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         """Filter tenants to only show current user's tenants"""
-        return Tenant.objects.filter(house__user=self.request.user).order_by('id')
+        return Tenant.objects.filter(
+            house__flat_building__in=accessible_buildings(self.request.user, "tenants")
+        ).order_by('id')
     
     def get(self, request, *args, **kwargs):
         cached = get_cached_response(request, prefix="tenants")
@@ -129,7 +132,9 @@ class TenantDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         """Filter to user's tenants, optionally by house_id"""
-        queryset = Tenant.objects.filter(house__user=self.request.user)
+        queryset = Tenant.objects.filter(
+            house__flat_building__in=accessible_buildings(self.request.user, "tenants")
+        )
         house_id = self.request.query_params.get('house_id')
         if house_id:
             queryset = queryset.filter(house_id=house_id)
@@ -149,7 +154,7 @@ class HouseListView(generics.ListCreateAPIView):
     def get_queryset(self):
         """Filter houses to only show current user's houses"""
         print("Fetching houses for user:", self.request.user)
-        queryset = House.objects.filter(user=self.request.user)
+        queryset = House.objects.filter(flat_building__in=accessible_buildings(self.request.user))
         print("Initial queryset count:", queryset.count())
         
         # Optional filter by flat_building
@@ -175,7 +180,8 @@ class HouseListView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         """return proper response on capacity validation error during house creation"""
         try:
-            house = serializer.save(user=self.request.user)
+            building = serializer.validated_data.get("flat_building")
+            house = serializer.save(user=(building.user if building and building.user_id else self.request.user))
             clear_cache_pattern(self.request, "houses")
         except ValidationError as e:
             raise serializers.ValidationError({"detail": str(e)})
@@ -187,7 +193,9 @@ class HouseDetailView(generics.RetrieveUpdateDestroyAPIView):
     
     def get_queryset(self):
         """Filter to user's houses only"""
-        return House.objects.filter(user=self.request.user).order_by('id')
+        return House.objects.filter(
+            flat_building__in=accessible_buildings(self.request.user)
+        ).order_by('id')
 
 
 # ============================================================================
@@ -200,7 +208,7 @@ class FlatBuildingListView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         """Filter flat buildings to current user, optionally by name"""
-        queryset = FlatBuilding.objects.filter(user=self.request.user)
+        queryset = accessible_buildings(self.request.user)
         
         # Optional search by name
         name = self.request.query_params.get('name')
@@ -230,7 +238,7 @@ class FlatBuildingDetailView(generics.RetrieveUpdateDestroyAPIView):
     
     def get_queryset(self):
         """Filter to user's buildings only - no name search needed here"""
-        return FlatBuilding.objects.filter(user=self.request.user).order_by('id')
+        return accessible_buildings(self.request.user).order_by('id')
     
     def destroy(self, request, *args, **kwargs):
         """Prevent deletion if building has houses"""

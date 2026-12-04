@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Leases - PropertyEmpire{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Lease <span>Agreements</span></h1><p class="text-muted">Draft, issue, and preserve historical agreement versions.</p></div><div><a class="btn btn-secondary" href="{% url 'lease_template_create' %}">New template</a> <a class="btn btn-primary" href="{% url 'lease_create' %}">Create lease</a></div></div>
+<div class="card"><div class="table-container"><table><thead><tr><th>Reference</th><th>Tenant</th><th>Property</th><th>Term</th><th>Status</th><th></th></tr></thead><tbody>
+{% for lease in leases %}<tr><td>{{ lease.reference }}</td><td>{{ lease.tenant.full_name }}</td><td>{{ lease.house.flat_building.building_name }} · {{ lease.house.house_number }}</td><td>{{ lease.commencement_date }} – {{ lease.termination_date }}</td><td>{{ lease.get_status_display }}</td><td><a class="btn btn-secondary btn-sm" href="{% url 'lease_detail' lease.pk %}">Open</a></td></tr>{% empty %}<tr><td colspan="6">No leases created yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

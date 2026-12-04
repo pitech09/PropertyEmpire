@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from tennants.services.property_access import ensure_role
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view
 from rest_framework import status
@@ -104,6 +105,9 @@ def get_login_redirect_url(user):
     if Tenant.objects.filter(user=user).exists():
         return "/tenant/dashboard/"
 
+    if user.property_assignments.filter(status="accepted").exists():
+        return "/api/manager/dashboard/"
+
     if hasattr(user, "worker_profile") and user.worker_profile is not None:
         return "/workers/dashboard/"
 
@@ -145,6 +149,7 @@ class RegisterUserView(APIView):
                 user = User.objects.create_user(username=username, password=password, email=email)
                 if phone:
                     LandlordProfile.objects.create(user=user, phone=phone)
+                ensure_role(user, "owner")
                 return Response({"message": "User registered successfully."}, status=status.HTTP_201_CREATED)
             except Exception as e:
                 return Response({"message": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -160,6 +165,7 @@ def register(request):
             user.is_superuser = False
             user.save()
             LandlordProfile.objects.create(user=user, phone=form.cleaned_data["phone"])
+            ensure_role(user, "owner")
             
             #  Automatically log the user in
             login(request, user)

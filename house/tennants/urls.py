@@ -29,6 +29,26 @@ from tennants.views.api import (
                     RentChargeListView, RentChargeDetailView,
                     RegisterAdminView, admin_login, user_login)
 from tennants.views.auth import AdminLogoutView, login_view, RegisterUserView, AdminLogoutView
+from tennants.views.management import (
+    manager_dashboard, management_assignments, invite_manager,
+    respond_to_invitation, revoke_assignment,
+)
+from tennants.views.leases import (
+    lease_list, lease_create, lease_detail, lease_issue, lease_pdf,
+    tenant_leases, tenant_review_lease, lease_template_create,
+    property_rule_create,
+)
+from tennants.views.investment import (
+    investment_dashboard, valuation_create, export_investment_csv,
+    export_investment_xlsx, export_investment_pdf,
+)
+from tennants.views.marketplace import (
+    marketplace_list, marketplace_detail, listing_create, marketplace_my_listings,
+    toggle_saved_opportunity, saved_opportunities, investment_enquiry_create,
+    investment_enquiry_respond, authorised_investment_report,
+)
+from tennants.views.insights import institutional_dashboard, institutional_report_csv
+from tennants.views.subscriptions import subscription_dashboard, subscription_request_change, subscription_record_usage
 
 # urlpatterns = [
 #     path('tennants/', TenantListView.as_view(), name = 'tennant-list'),
@@ -53,6 +73,37 @@ urlpatterns = [
     path('health/', health, name='health_check'),
     path('financials/', landlord_financial_dashboard, name='landlord_financial_dashboard'),
     path('owner/dashboard/', owner_dashboard, name='owner_dashboard'),
+    path('manager/dashboard/', manager_dashboard, name='manager_dashboard'),
+    path('management/assignments/', management_assignments, name='management_assignments'),
+    path('management/buildings/<int:building_pk>/invite/', invite_manager, name='invite_manager'),
+    path('management/invitations/<uuid:token>/<str:response>/', respond_to_invitation, name='respond_to_invitation'),
+    path('management/assignments/<int:assignment_pk>/revoke/', revoke_assignment, name='revoke_assignment'),
+    path('leases/', lease_list, name='lease_list'),
+    path('leases/add/', lease_create, name='lease_create'),
+    path('leases/<int:pk>/', lease_detail, name='lease_detail'),
+    path('leases/<int:pk>/issue/', lease_issue, name='lease_issue'),
+    path('leases/versions/<int:version_pk>/download/', lease_pdf, name='lease_pdf'),
+    path('lease-templates/add/', lease_template_create, name='lease_template_create'),
+    path('buildings/<int:building_pk>/rules/add/', property_rule_create, name='property_rule_create'),
+    path('investment/', investment_dashboard, name='investment_dashboard'),
+    path('investment/buildings/<int:building_pk>/valuation/', valuation_create, name='valuation_create'),
+    path('investment/export.csv', export_investment_csv, name='export_investment_csv'),
+    path('investment/export.xlsx', export_investment_xlsx, name='export_investment_xlsx'),
+    path('investment/export.pdf', export_investment_pdf, name='export_investment_pdf'),
+    path('marketplace/', marketplace_list, name='marketplace_list'),
+    path('marketplace/<int:pk>/', marketplace_detail, name='marketplace_detail'),
+    path('marketplace/publish/', listing_create, name='marketplace_listing_create'),
+    path('marketplace/mine/', marketplace_my_listings, name='marketplace_my_listings'),
+    path('marketplace/<int:pk>/save/', toggle_saved_opportunity, name='marketplace_toggle_saved'),
+    path('marketplace/saved/', saved_opportunities, name='marketplace_saved'),
+    path('marketplace/<int:pk>/enquire/', investment_enquiry_create, name='marketplace_enquiry_create'),
+    path('marketplace/enquiries/<int:pk>/respond/', investment_enquiry_respond, name='marketplace_enquiry_respond'),
+    path('marketplace/<int:pk>/investment-report/', authorised_investment_report, name='marketplace_investment_report'),
+    path('insights/institutional/', institutional_dashboard, name='institutional_dashboard'),
+    path('insights/institutional/export.csv', institutional_report_csv, name='institutional_report_csv'),
+    path('subscriptions/', subscription_dashboard, name='subscription_dashboard'),
+    path('subscriptions/request-change/', subscription_request_change, name='subscription_request_change'),
+    path('subscriptions/record-usage/', subscription_record_usage, name='subscription_record_usage'),
 
     # Reports
     path('reports/', reports, name='reports'),
@@ -132,6 +183,8 @@ urlpatterns += [
     path("tenant/dashboard/", tenant_dashboard, name="tenant_dashboard"),
     path("tenant/report/", report_issue, name="report_issue"),
     path("tenant/payment/initiate/<int:charge_id>/", initiate_payment, name="initiate_payment"),
+    path("tenant/leases/", tenant_leases, name="tenant_leases"),
+    path("tenant/leases/versions/<int:version_pk>/<str:decision>/", tenant_review_lease, name="tenant_review_lease"),
 ]
 
 # Worker portal URLs

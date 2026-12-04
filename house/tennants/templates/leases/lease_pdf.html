@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+@page { size: A4; margin: 18mm 16mm 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9px; color: #666; } }
+body { font-family: sans-serif; color: #172033; font-size: 11px; line-height: 1.45; }
+h1 { color: #263b75; margin-bottom: 2px; } h2 { color: #263b75; border-bottom: 1px solid #d8deea; padding-bottom: 4px; margin-top: 18px; }
+.brand { color: #263b75; font-size: 22px; font-weight: bold; } .muted { color: #68738a; }
+table { width: 100%; border-collapse: collapse; margin: 7px 0 12px; } td, th { border: 1px solid #d8deea; padding: 6px; text-align: left; vertical-align: top; } th { background: #f1f4f9; }
+.signature { height: 70px; } .small { font-size: 9px; }
+</style></head><body>
+<div class="brand">PropertyEmpire</div><div class="muted">Property agreement · Reference {{ snapshot.reference }}</div>
+<h1>Lease Agreement</h1><p class="small">Generated {{ snapshot.created_at }}</p>
+<h2>Landlord and tenant</h2><table><tr><th>Landlord</th><th>Tenant</th></tr><tr><td>{{ snapshot.landlord.name }}<br>{{ snapshot.landlord.email }}</td><td>{{ snapshot.tenant.name }}<br>{{ snapshot.tenant.email }}<br>{{ snapshot.tenant.phone }}</td></tr></table>
+<h2>Property</h2><table><tr><th>Building</th><th>Unit</th><th>Address</th></tr><tr><td>{{ snapshot.property.building }}</td><td>{{ snapshot.property.unit }} ({{ snapshot.property.type }})</td><td>{{ snapshot.property.address }}</td></tr></table>
+<h2>Financial terms</h2><table><tr><td>Monthly rent</td><td>M {{ snapshot.financial.monthly_rent }}</td></tr><tr><td>Security deposit</td><td>M {{ snapshot.financial.security_deposit }}</td></tr><tr><td>Payment due day</td><td>{{ snapshot.financial.payment_due_day }}</td></tr><tr><td>Payment methods</td><td>{{ snapshot.financial.payment_methods|join:", " }}</td></tr><tr><td>Late payment terms</td><td>{{ snapshot.financial.late_payment_terms|default:"None specified" }}</td></tr><tr><td>Utilities and additional charges</td><td>{{ snapshot.financial.utilities_terms|default:"None specified" }}<br>{{ snapshot.financial.additional_charges|default:"None specified" }}</td></tr></table>
+<h2>Duration and renewal</h2><p>Commencement: {{ snapshot.duration.commencement_date }}<br>Termination: {{ snapshot.duration.termination_date }}<br>Renewal: {{ snapshot.duration.renewal_terms|default:"None specified" }}<br>Notice: {{ snapshot.duration.notice_period|default:"None specified" }}<br>Early termination: {{ snapshot.duration.early_termination_terms|default:"None specified" }}</p>
+<h2>Property rules</h2>{% if snapshot.rules %}<ul>{% for rule in snapshot.rules %}<li><strong>{{ rule.name }}</strong>: {{ rule.description }}</li>{% endfor %}</ul>{% else %}<p>No additional property rules specified.</p>{% endif %}
+<h2>Additional clauses</h2><p>{{ snapshot.custom_clauses|default:"No additional clauses specified."|linebreaksbr }}</p>
+<h2>Acknowledgement</h2><p>Review this agreement through the PropertyEmpire acknowledgement workflow. An online acknowledgement records acceptance or rejection of this version; it is not represented as a legally recognised electronic signature.</p><table><tr><th>Landlord acknowledgement</th><th>Tenant acknowledgement</th></tr><tr><td class="signature">Name: {{ snapshot.landlord.name }}<br>Signature/date: ____________________</td><td class="signature">Name: {{ snapshot.tenant.name }}<br>Signature/date: ____________________</td></tr></table>
+</body></html>

@@ -1,5 +1,8 @@
 from django import forms
-from .models import House, HouseImage, Payment, Tenant, FlatBuilding, LandlordProfile, RentCharge, PaymentRequest, Worker, Expense, MaintenanceBid
+from .models import (House, HouseImage, Payment, Tenant, FlatBuilding, LandlordProfile,
+                     RentCharge, PaymentRequest, Worker, Expense, MaintenanceBid,
+                     PropertyManagerInvitation, Lease, LeaseTemplate, PropertyRule,
+                     PropertyValuation, MarketplaceListing, InvestmentEnquiry)
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from phonenumber_field.formfields import PhoneNumberField
@@ -234,3 +237,131 @@ class HouseImageForm(forms.ModelForm):
             if existing >= HouseImage.MAX_IMAGES:
                 raise VE(f"Maximum of {HouseImage.MAX_IMAGES} images allowed. Please delete one before adding another.")
         return cleaned_data
+
+
+class ManagerInvitationForm(forms.Form):
+    manager_email = forms.EmailField(label="Registered manager email")
+    can_manage_property = forms.BooleanField(required=False, initial=True)
+    can_manage_tenants = forms.BooleanField(required=False)
+    can_manage_leases = forms.BooleanField(required=False)
+    can_manage_finance = forms.BooleanField(required=False)
+    can_manage_expenses = forms.BooleanField(required=False)
+    can_manage_maintenance = forms.BooleanField(required=False)
+    can_view_reports = forms.BooleanField(required=False, initial=True)
+
+    def __init__(self, *args, building=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.building = building
+
+    def clean_manager_email(self):
+        email = self.cleaned_data["manager_email"].lower().strip()
+        if not User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("The manager must have a registered account first.")
+        if self.building and PropertyManagerInvitation.objects.filter(
+            building=self.building, invited_email__iexact=email, status="pending"
+        ).exists():
+            raise forms.ValidationError("An invitation is already pending for this manager.")
+        return email
+
+
+class LeaseTemplateForm(forms.ModelForm):
+    class Meta:
+        model = LeaseTemplate
+        fields = ["name", "property_type", "clauses"]
+
+
+class PropertyRuleForm(forms.ModelForm):
+    class Meta:
+        model = PropertyRule
+        fields = ["name", "description", "is_active"]
+
+
+class LeaseForm(forms.ModelForm):
+    payment_methods = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": "cash, mobile_money, bank_transfer"}),
+    )
+
+    class Meta:
+        model = Lease
+        fields = [
+            "house", "tenant", "template", "commencement_date", "termination_date",
+            "monthly_rent", "security_deposit", "payment_due_day", "payment_methods",
+            "late_payment_terms", "utilities_terms", "additional_charges", "renewal_terms",
+            "notice_period", "early_termination_terms", "custom_clauses",
+        ]
+        widgets = {
+            "commencement_date": forms.DateInput(attrs={"type": "date"}),
+            "termination_date": forms.DateInput(attrs={"type": "date"}),
+            "payment_methods": forms.TextInput(attrs={"placeholder": "cash, mobile_money, bank_transfer"}),
+            "late_payment_terms": forms.Textarea(attrs={"rows": 3}),
+            "utilities_terms": forms.Textarea(attrs={"rows": 3}),
+            "additional_charges": forms.Textarea(attrs={"rows": 3}),
+            "renewal_terms": forms.Textarea(attrs={"rows": 3}),
+            "early_termination_terms": forms.Textarea(attrs={"rows": 3}),
+            "custom_clauses": forms.Textarea(attrs={"rows": 5}),
+        }
+
+    def clean_payment_methods(self):
+        value = self.cleaned_data.get("payment_methods")
+        if isinstance(value, list):
+            return value
+        methods = [item.strip() for item in (value or "").split(",") if item.strip()]
+        valid = {key for key, _label in Lease.PAYMENT_METHODS}
+        invalid = [item for item in methods if item not in valid]
+        if invalid:
+            raise forms.ValidationError("Unsupported payment method: " + ", ".join(invalid))
+        return methods
+
+
+class LeaseReviewForm(forms.Form):
+    note = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
+
+
+class PropertyValuationForm(forms.ModelForm):
+    class Meta:
+        model = PropertyValuation
+        fields = ["value", "valuation_date", "source", "notes", "is_verified"]
+        widgets = {
+            "valuation_date": forms.DateInput(attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class MarketplaceListingForm(forms.ModelForm):
+    amenities_text = forms.CharField(
+        required=False,
+        label="Amenities",
+        help_text="Enter comma-separated amenities.",
+    )
+
+    class Meta:
+        model = MarketplaceListing
+        fields = [
+            "building", "listing_type", "property_type", "title", "description",
+            "asking_price", "rental_price", "number_of_units", "amenities_text",
+            "contact_email", "contact_phone", "include_investment_metrics",
+        ]
+
+    def __init__(self, *args, buildings=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if buildings is not None:
+            self.fields["building"].queryset = buildings
+        if self.instance and self.instance.pk:
+            self.fields["amenities_text"].initial = ", ".join(self.instance.amenities or [])
+
+    def save(self, commit=True):
+        listing = super().save(commit=False)
+        listing.amenities = [item.strip() for item in self.cleaned_data.get("amenities_text", "").split(",") if item.strip()]
+        if commit:
+            listing.save()
+        return listing
+
+
+class InvestmentEnquiryForm(forms.ModelForm):
+    class Meta:
+        model = InvestmentEnquiry
+        fields = ["message", "contact_email", "contact_phone"]
+        widgets = {
+            "message": forms.Textarea(attrs={"rows": 5, "placeholder": "What would you like to know about this opportunity?"}),
+        }

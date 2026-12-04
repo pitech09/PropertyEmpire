@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - PropertyEmpire{% endblock %}
+{% block content %}<div class="page-header"><h1 class="page-title">{{ title }}</h1></div><div class="card"><form method="post" class="form-grid">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="form-group{% if field.name in 'late_payment_terms utilities_terms additional_charges renewal_terms early_termination_terms custom_clauses' %} full-width{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<div class="full-width"><button class="btn btn-primary" type="submit">Save draft</button> <a class="btn btn-secondary" href="{% url 'lease_list' %}">Cancel</a></div></form></div>{% endblock %}
