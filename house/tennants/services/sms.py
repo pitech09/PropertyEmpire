@@ -45,7 +45,7 @@ class TwilioNotificationService:
 
         from tennants.models import SMSRetryMessage
 
-        retry_interval = getattr(settings, "SMS_RETRY_INTERVAL_MINUTES", 6)
+        retry_interval = getattr(settings, "SMS_RETRY_INTERVAL_MINUTES", 10)
         SMSRetryMessage.objects.create(
             to_number=str(to_number),
             message=message,

@@ -26,6 +26,7 @@ from tennants.views.auth import (
 from tennants.views.web import landing_page, dashboard, PublicHouseDetailView, PublicBuildingDetailView
 from tennants.views.tenants import report_issue, tenant_dashboard
 from tennants.views.workers import worker_dashboard
+from house.pwa import manifest, service_worker
 
 from django.urls import reverse_lazy
 
@@ -33,6 +34,8 @@ LOGOUT_REDIRECT_URL = reverse_lazy('landing')
 
 urlpatterns = [
     path("", landing_page, name="landing"),
+    path("service-worker.js", service_worker, name="service_worker"),
+    path("manifest.webmanifest", manifest, name="manifest_webmanifest"),
     path("rentals/<int:pk>/", PublicHouseDetailView.as_view(), name="public_house_detail"),
     path("properties/<int:pk>/", PublicBuildingDetailView.as_view(), name="public_building_detail"),
     path("admin/", admin.site.urls),
