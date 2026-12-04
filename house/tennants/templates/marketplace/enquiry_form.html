@@ -1,3 +1,0 @@
-{% extends "base.html" %}
-{% block title %}Enquire - PropertyEmpire{% endblock %}
-{% block content %}<div class="page-header"><h1 class="page-title">Enquire about <span>{{ listing.title }}</span></h1></div><div class="card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Send enquiry</button> <a class="btn btn-secondary" href="{% url 'marketplace_detail' listing.pk %}">Cancel</a></form></div>{% endblock %}

@@ -1,3 +1,0 @@
-{% extends "base.html" %}
-{% block title %}Saved Opportunities - PropertyEmpire{% endblock %}
-{% block content %}<div class="page-header"><h1 class="page-title">Saved <span>Opportunities</span></h1></div><div class="results-grid">{% for item in saved %}<article class="property"><div class="property-body"><h2>{{ item.listing.title }}</h2><p>{{ item.listing.building.address }}</p><a class="details-button" href="{% url 'marketplace_detail' item.listing.pk %}">View opportunity</a></div></article>{% empty %}<div class="card"><p>You have not saved any opportunities.</p></div>{% endfor %}</div>{% endblock %}

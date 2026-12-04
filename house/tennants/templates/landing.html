@@ -1,118 +1,923 @@
+
 {% load static %}
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>PropertyEmpire · Find a rental home</title>
-    <meta name="description" content="Find rental homes by location and availability, then contact the landlord directly.">
+    <title>PropertyEmpire · Property management and investment</title>
+    <meta name="description" content="Manage properties, tenants, leases, maintenance, rental income, and investment performance with PropertyEmpire.">
     <link rel="icon" type="image/png" href="/media/logopp.png">
     <link rel="manifest" href="{% url 'manifest_webmanifest' %}">
+
     <style>
-        :root { --blue:#1877f2; --blue-dark:#125ec4; --green:#176b39; --ink:#172033; --muted:#667085; --line:#dfe5ee; --bg:#f4f7fb; --card:#fff; }
-        * { box-sizing:border-box; }
-        body { margin:0; background:linear-gradient(180deg,#edf5ff 0,#f4f7fb 360px); color:var(--ink); font-family:Inter,system-ui,sans-serif; line-height:1.5; }
-        a { color:inherit; }
-        .header { background:rgba(255,255,255,.92); border-bottom:1px solid var(--line); }
-        .header-inner,.page { width:min(1080px,100%); margin:auto; }
-        .header-inner { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 18px; }
-        .brand { display:inline-flex; align-items:center; gap:9px; color:var(--blue); font-size:1.2rem; font-weight:800; text-decoration:none; letter-spacing:-.03em; }
-        .brand img { width:34px; height:34px; border-radius:9px; object-fit:cover; box-shadow:0 4px 10px rgba(24,119,242,.18); }
-        .nav { display:flex; align-items:center; gap:14px; font-size:.88rem; }
-        .nav a { text-decoration:none; } .nav .start { color:var(--blue); font-weight:750; }
-        .page { padding:34px 18px 60px; }
-        .hero { position:relative; overflow:hidden; padding:42px 24px 34px; border:1px solid #d6e5fa; border-radius:22px; background:linear-gradient(135deg,#fff 5%,#eaf3ff); box-shadow:0 14px 32px rgba(32,88,160,.1); text-align:center; }
-        .hero:after { position:absolute; width:190px; height:190px; right:-75px; top:-95px; border:25px solid rgba(24,119,242,.08); border-radius:50%; content:""; }
-        .hero > * { position:relative; z-index:1; }
-        .kicker { display:inline-flex; align-items:center; gap:8px; margin-bottom:10px; color:var(--blue); font-size:.75rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-        .kicker:before { width:8px; height:8px; border-radius:50%; background:#42b72a; box-shadow:0 0 0 5px rgba(66,183,42,.13); content:""; }
-        h1 { margin:0 0 8px; font-size:clamp(1.9rem,5vw,2.8rem); letter-spacing:-.05em; }
-        .hero p { max-width:570px; margin:0 auto; color:var(--muted); }
-        .search { display:flex; width:min(700px,100%); margin:23px auto 0; padding:5px; border:1px solid #c8d8ee; border-radius:12px; background:#fff; box-shadow:0 6px 18px rgba(16,24,40,.09); }
-        .search input { min-width:0; flex:1; border:0; outline:0; padding:11px 12px; color:var(--ink); background:transparent; font:inherit; }
-        .search button { border:0; border-radius:8px; padding:10px 17px; background:var(--blue); color:#fff; cursor:pointer; font:inherit; font-weight:750; }
-        .search button:hover { background:var(--blue-dark); } .hint { margin:10px 0 0!important; color:var(--muted); font-size:.8rem; }
-        .results { margin-top:36px; } .results-head { margin-bottom:15px; } .results-head h2 { margin:0 0 3px; font-size:1.35rem; } .results-head p { margin:0; color:var(--muted); font-size:.88rem; }
-        .results-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-        .property { overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--card); box-shadow:0 5px 16px rgba(16,24,40,.05); transition:transform .2s,box-shadow .2s; }
-        .property:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(16,24,40,.1); }
-        .property-photo { height:145px; background:linear-gradient(135deg,#dceaff,#f0f5fb); } .property-photo img { display:block; width:100%; height:100%; object-fit:cover; }
-        .no-photo { display:grid; height:100%; place-items:center; color:#6d8db7; font-size:.78rem; font-weight:750; letter-spacing:.06em; text-transform:uppercase; }
-        .property-body { padding:17px; } .property h3 { margin:0 0 5px; font-size:1.05rem; } .property p { margin:4px 0; color:var(--muted); font-size:.88rem; }
-        .property-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:14px 0; } .property-stat { padding:9px 7px; border-radius:9px; background:#f6f9fd; text-align:center; } .property-stat strong { display:block; font-size:1.05rem; } .property-stat span { color:var(--muted); font-size:.7rem; }
-        .meta { display:flex; align-items:center; justify-content:space-between; gap:9px; margin:15px 0; } .status { border-radius:999px; padding:4px 9px; font-size:.74rem; font-weight:750; }
-        .available { background:#e5f6eb; color:var(--green); } .occupied { background:#fde8e8; color:#8a2f2f; } .details { color:var(--blue); font-size:.83rem; font-weight:750; text-decoration:none; }
-        .contact { border-top:1px solid var(--line); padding-top:13px; } .contact p { margin:0 0 9px; font-size:.82rem; } .contact-actions { display:flex; flex-wrap:wrap; gap:8px; } .details-button { display:inline-flex; align-items:center; justify-content:center; width:100%; min-height:42px; margin-top:4px; border-radius:9px; background:var(--blue); color:#fff; font-size:.86rem; font-weight:750; text-decoration:none; }
-        .contact-button { display:inline-flex; align-items:center; min-height:40px; padding:8px 12px; border-radius:999px; font-size:.81rem; font-weight:750; text-decoration:none; }
-        .call { color:var(--blue); background:#eaf2ff; } .whatsapp { color:var(--green); background:#e5f6eb; } .empty { margin-top:28px; padding:22px; border:1px dashed var(--line); border-radius:12px; background:#fff; color:var(--muted); text-align:center; }
-        .how-it-works { margin:34px auto 0; padding:24px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.8); }
-        .how-heading { margin-bottom:17px; } .how-heading h2 { margin:0 0 4px; font-size:1.35rem; } .how-heading p { margin:0; color:var(--muted); font-size:.88rem; }
-        .steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
-        .step { padding:15px; border-radius:12px; background:#f8fbff; border:1px solid #e4edf9; }
-        .step-number { display:grid; width:28px; height:28px; place-items:center; margin-bottom:10px; border-radius:50%; background:#eaf2ff; color:var(--blue); font-size:.8rem; font-weight:800; }
-        .step h3 { margin:0 0 4px; font-size:.92rem; } .step p { margin:0; color:var(--muted); font-size:.82rem; }
-        .fee-note { margin-top:14px; padding:12px 14px; border-radius:10px; background:#fff8e6; color:#765a16; font-size:.82rem; }
-        .platform-overview { display:grid; grid-template-columns:1.15fr .85fr; gap:16px; margin-top:22px; }
-        .overview-card, .role-card, .module-card { border:1px solid var(--line); border-radius:16px; background:#fff; box-shadow:0 5px 16px rgba(16,24,40,.05); }
-        .overview-card { padding:25px; }
-        .overview-card h2 { margin:0 0 8px; font-size:1.55rem; letter-spacing:-.03em; }
-        .overview-card p { margin:0; color:var(--muted); }
-        .overview-card .overview-link { display:inline-flex; margin-top:18px; color:var(--blue); font-size:.88rem; font-weight:750; text-decoration:none; }
-        .platform-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
-        .platform-stat { display:flex; flex-direction:column; justify-content:center; min-height:110px; padding:16px; border-radius:14px; background:#f7faff; border:1px solid #e5eefb; }
-        .platform-stat strong { color:var(--blue); font-size:1.05rem; }
-        .platform-stat span { margin-top:4px; color:var(--muted); font-size:.78rem; }
-        .ecosystem { margin-top:34px; }
-        .section-heading { margin-bottom:15px; }
-        .section-heading h2 { margin:0 0 4px; font-size:1.45rem; letter-spacing:-.03em; }
-        .section-heading p { margin:0; color:var(--muted); font-size:.9rem; }
-        .module-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-        .module-card { padding:17px; }
-        .module-label { display:inline-flex; margin-bottom:10px; padding:5px 9px; border-radius:999px; background:#eaf2ff; color:var(--blue); font-size:.7rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
-        .module-card h3 { margin:0 0 5px; font-size:1rem; }
-        .module-card p { margin:0; color:var(--muted); font-size:.83rem; }
-        .roles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:34px; }
-        .role-card { padding:17px; }
-        .role-card h3 { margin:0 0 5px; font-size:.96rem; }
-        .role-card p { margin:0; color:var(--muted); font-size:.82rem; }
-        .cta { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:34px; padding:23px 25px; border-radius:16px; background:linear-gradient(135deg,#173d7a,#1877f2); color:#fff; }
-        .cta h2 { margin:0 0 4px; font-size:1.35rem; }
-        .cta p { margin:0; color:#dbeaff; font-size:.86rem; }
-        .cta a { flex:none; padding:11px 15px; border-radius:9px; background:#fff; color:var(--blue); font-size:.85rem; font-weight:800; text-decoration:none; }
-        .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-        @media (max-width:760px) { .results-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-        @media (max-width:760px) { .steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-        @media (max-width:760px) { .platform-overview { grid-template-columns:1fr; } .module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .roles { grid-template-columns:repeat(2,minmax(0,1fr)); } .cta { align-items:flex-start; flex-direction:column; } }
-        @media (max-width:540px) { .header-inner { padding:12px 14px; } .nav .signin { display:none; } .page { padding:24px 14px 42px; } .hero { padding:31px 16px 24px; border-radius:17px; } .search { flex-direction:column; padding:7px; } .search button { width:100%; } .results-grid { grid-template-columns:1fr; } .meta { align-items:flex-start; flex-direction:column; } .how-it-works { padding:18px; } .steps { grid-template-columns:1fr; } .module-grid, .roles { grid-template-columns:1fr; } .overview-card { padding:20px; } }
+        :root {
+            --blue: #1877f2;
+            --blue-dark: #125ec4;
+            --green: #176b39;
+            --ink: #172033;
+            --muted: #667085;
+            --line: #dfe5ee;
+            --bg: #f4f7fb;
+            --card: #fff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: linear-gradient(180deg, #edf5ff 0, #f4f7fb 360px);
+            color: var(--ink);
+            font-family: Inter, system-ui, sans-serif;
+            line-height: 1.5;
+        }
+
+        a { color: inherit; }
+
+        .header {
+            background: rgba(255,255,255,.92);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .header-inner, .page {
+            width: min(1080px, 100%);
+            margin: auto;
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 14px 18px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--blue);
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-decoration: none;
+            letter-spacing: -.03em;
+        }
+
+        .brand img {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            object-fit: cover;
+            box-shadow: 0 4px 10px rgba(24,119,242,.18);
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: .88rem;
+        }
+
+        .nav a { text-decoration: none; }
+        .nav .start { color: var(--blue); font-weight: 750; }
+
+        .page { padding: 34px 18px 60px; }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 42px 24px 34px;
+            border: 1px solid #d6e5fa;
+            border-radius: 22px;
+            background: linear-gradient(135deg,#fff 5%,#eaf3ff);
+            box-shadow: 0 14px 32px rgba(32,88,160,.1);
+            text-align: center;
+        }
+
+        .hero:after {
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            right: -75px;
+            top: -95px;
+            border: 25px solid rgba(24,119,242,.08);
+            border-radius: 50%;
+            content: "";
+        }
+
+        .hero > * { position: relative; z-index: 1; }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: var(--blue);
+            font-size: .75rem;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .kicker:before {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #42b72a;
+            box-shadow: 0 0 0 5px rgba(66,183,42,.13);
+            content: "";
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.9rem,5vw,2.8rem);
+            letter-spacing: -.05em;
+        }
+
+        .hero p {
+            max-width: 570px;
+            margin: 0 auto;
+            color: var(--muted);
+        }
+
+        .search {
+            display: flex;
+            width: min(700px,100%);
+            margin: 23px auto 0;
+            padding: 5px;
+            border: 1px solid #c8d8ee;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 6px 18px rgba(16,24,40,.09);
+        }
+
+        .search input {
+            min-width: 0;
+            flex: 1;
+            border: 0;
+            outline: 0;
+            padding: 11px 12px;
+            color: var(--ink);
+            background: transparent;
+            font: inherit;
+        }
+
+        .search button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 17px;
+            background: var(--blue);
+            color: #fff;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 750;
+        }
+
+        .search button:hover { background: var(--blue-dark); }
+
+        .hint {
+            margin: 10px 0 0 !important;
+            color: var(--muted);
+            font-size: .8rem;
+        }
+
+        .results { margin-top: 36px; }
+
+        .results-head { margin-bottom: 15px; }
+
+        .results-head h2 {
+            margin: 0 0 3px;
+            font-size: 1.35rem;
+        }
+
+        .results-head p {
+            margin: 0;
+            color: var(--muted);
+            font-size: .88rem;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 16px;
+        }
+
+        .property {
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+            box-shadow: 0 5px 16px rgba(16,24,40,.05);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .property:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(16,24,40,.1);
+        }
+
+        .property-photo {
+            height: 145px;
+            background: linear-gradient(135deg,#dceaff,#f0f5fb);
+        }
+
+        .property-photo img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-photo {
+            display: grid;
+            height: 100%;
+            place-items: center;
+            color: #6d8db7;
+            font-size: .78rem;
+            font-weight: 750;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+
+        .property-body { padding: 17px; }
+
+        .property h3 {
+            margin: 0 0 5px;
+            font-size: 1.05rem;
+        }
+
+        .property p {
+            margin: 4px 0;
+            color: var(--muted);
+            font-size: .88rem;
+        }
+
+        .property-stats {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 7px;
+            margin: 14px 0;
+        }
+
+        .property-stat {
+            padding: 9px 7px;
+            border-radius: 9px;
+            background: #f6f9fd;
+            text-align: center;
+        }
+
+        .property-stat strong {
+            display: block;
+            font-size: 1.05rem;
+        }
+
+        .property-stat span {
+            color: var(--muted);
+            font-size: .7rem;
+        }
+
+        .meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 9px;
+            margin: 15px 0;
+        }
+
+        .status {
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: .74rem;
+            font-weight: 750;
+        }
+
+        .available { background: #e5f6eb; color: var(--green); }
+        .occupied { background: #fde8e8; color: #8a2f2f; }
+
+        .details {
+            color: var(--blue);
+            font-size: .83rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .contact {
+            border-top: 1px solid var(--line);
+            padding-top: 13px;
+        }
+
+        .contact p {
+            margin: 0 0 9px;
+            font-size: .82rem;
+        }
+
+        .contact-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .details-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 42px;
+            margin-top: 4px;
+            border-radius: 9px;
+            background: var(--blue);
+            color: #fff;
+            font-size: .86rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .contact-button {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: .81rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .call { color: var(--blue); background: #eaf2ff; }
+        .whatsapp { color: var(--green); background: #e5f6eb; }
+
+        .empty {
+            margin-top: 28px;
+            padding: 22px;
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .how-it-works {
+            margin: 34px auto 0;
+            padding: 24px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: rgba(255,255,255,.8);
+        }
+
+        .how-heading { margin-bottom: 17px; }
+
+        .how-heading h2 {
+            margin: 0 0 4px;
+            font-size: 1.35rem;
+        }
+
+        .how-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: .88rem;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+        }
+
+        .step {
+            padding: 15px;
+            border-radius: 12px;
+            background: #f8fbff;
+            border: 1px solid #e4edf9;
+        }
+
+        .step-number {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            place-items: center;
+            margin-bottom: 10px;
+            border-radius: 50%;
+            background: #eaf2ff;
+            color: var(--blue);
+            font-size: .8rem;
+            font-weight: 800;
+        }
+
+        .step h3 {
+            margin: 0 0 4px;
+            font-size: .92rem;
+        }
+
+        .step p {
+            margin: 0;
+            color: var(--muted);
+            font-size: .82rem;
+        }
+
+        .fee-note {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #fff8e6;
+            color: #765a16;
+            font-size: .82rem;
+        }
+
+        .platform-overview {
+            display: grid;
+            grid-template-columns: 1.15fr .85fr;
+            gap: 16px;
+            margin-top: 22px;
+        }
+
+        .overview-card, .role-card, .module-card {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 5px 16px rgba(16,24,40,.05);
+        }
+
+        .overview-card { padding: 25px; }
+
+        .overview-card h2 {
+            margin: 0 0 8px;
+            font-size: 1.55rem;
+            letter-spacing: -.03em;
+        }
+
+        .overview-card p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .overview-card .overview-link {
+            display: inline-flex;
+            margin-top: 18px;
+            color: var(--blue);
+            font-size: .88rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .platform-stats {
+            display: grid;
+            grid-template-columns: repeat(2,1fr);
+            gap: 10px;
+        }
+
+        .platform-stat {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 110px;
+            padding: 16px;
+            border-radius: 14px;
+            background: #f7faff;
+            border: 1px solid #e5eefb;
+        }
+
+        .platform-stat strong {
+            color: var(--blue);
+            font-size: 1.05rem;
+        }
+
+        .platform-stat span {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: .78rem;
+        }
+
+        .ecosystem { margin-top: 34px; }
+
+        .section-heading { margin-bottom: 15px; }
+
+        .section-heading h2 {
+            margin: 0 0 4px;
+            font-size: 1.45rem;
+            letter-spacing: -.03em;
+        }
+
+        .section-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: .9rem;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 12px;
+        }
+
+        .module-card { padding: 17px; }
+
+        .module-label {
+            display: inline-flex;
+            margin-bottom: 10px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: #eaf2ff;
+            color: var(--blue);
+            font-size: .7rem;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .module-card h3 {
+            margin: 0 0 5px;
+            font-size: 1rem;
+        }
+
+        .module-card p {
+            margin: 0;
+            color: var(--muted);
+            font-size: .83rem;
+        }
+
+        .roles {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+            margin-top: 34px;
+        }
+
+        .role-card { padding: 17px; }
+
+        .role-card h3 {
+            margin: 0 0 5px;
+            font-size: .96rem;
+        }
+
+        .role-card p {
+            margin: 0;
+            color: var(--muted);
+            font-size: .82rem;
+        }
+
+        .cta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-top: 34px;
+            padding: 23px 25px;
+            border-radius: 16px;
+            background: linear-gradient(135deg,#173d7a,#1877f2);
+            color: #fff;
+        }
+
+        .cta h2 {
+            margin: 0 0 4px;
+            font-size: 1.35rem;
+        }
+
+        .cta p {
+            margin: 0;
+            color: #dbeaff;
+            font-size: .86rem;
+        }
+
+        .cta a {
+            flex: none;
+            padding: 11px 15px;
+            border-radius: 9px;
+            background: #fff;
+            color: var(--blue);
+            font-size: .85rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0,0,0,0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 760px) {
+            .results-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .platform-overview { grid-template-columns: 1fr; }
+            .module-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .roles { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .cta {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 540px) {
+            .header-inner { padding: 12px 14px; }
+            .page { padding: 24px 14px 42px; }
+            .hero {
+                padding: 31px 16px 24px;
+                border-radius: 17px;
+            }
+            .search {
+                flex-direction: column;
+                padding: 7px;
+            }
+            .search button { width: 100%; }
+            .results-grid { grid-template-columns: 1fr; }
+            .meta {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .how-it-works { padding: 18px; }
+            .steps { grid-template-columns: 1fr; }
+            .module-grid, .roles { grid-template-columns: 1fr; }
+            .overview-card { padding: 20px; }
+        }
     </style>
 </head>
+
 <body>
-    <header class="header"><div class="header-inner"><a class="brand" href="{% url 'landing' %}"><img src="/media/logopp.png" alt="">PropertyEmpire</a><nav class="nav" aria-label="Account navigation"><a href="{% url 'marketplace_list' %}">Marketplace</a><a class="signin" href="{% url 'login' %}">Sign in</a><a class="start" href="{% url 'register' %}">Get started</a></nav></div></header>
+    <header class="header">
+        <div class="header-inner">
+            <a class="brand" href="{% url 'landing' %}">
+                <img src="/media/logopp.png" alt="">
+                PropertyEmpire
+            </a>
+
+            <nav class="nav" aria-label="Account navigation">
+                <a class="signin" href="{% url 'login' %}">Sign in</a>
+                <a class="start" href="{% url 'register' %}">Get started</a>
+            </nav>
+        </div>
+    </header>
+
     <main class="page">
-        <section class="hero" aria-labelledby="search-title"><div class="kicker">Rental marketplace</div><h1 id="search-title">Find a place to call home</h1><p>Search houses by location or availability, then speak directly with the landlord.</p>
-            <form class="search" action="{% url 'landing' %}" method="get" role="search"><label class="sr-only" for="property-search">Search rental houses</label><input id="property-search" name="q" type="search" value="{{ search_query }}" placeholder="Try: Maseru, 2 bedroom, available" autocomplete="off"><button type="submit">Search homes</button></form>
+        <section class="hero" aria-labelledby="search-title">
+            <div class="kicker">Property management ecosystem</div>
+            <h1 id="search-title">Find a place to call home</h1>
+            <p>Search houses by location or availability, then speak directly with the landlord.</p>
+
+            <form class="search" action="{% url 'landing' %}" method="get" role="search">
+                <label class="sr-only" for="property-search">Search rental houses</label>
+                <input
+                    id="property-search"
+                    name="q"
+                    type="search"
+                    value="{{ search_query }}"
+                    placeholder="Try: Maseru, 2 bedroom, available"
+                    autocomplete="off"
+                >
+                <button type="submit">Search homes</button>
+            </form>
+
             <p class="hint">Search terms include available, vacant, open, occupied, and rented.</p>
         </section>
+
         <section class="platform-overview" aria-labelledby="platform-title">
-            <div class="overview-card"><h2 id="platform-title">One platform for the property journey</h2><p>PropertyEmpire connects people who find, own, manage, rent, and research property. Discover homes, manage portfolios, issue leases, track rental performance, publish opportunities, and access responsible market insights in one connected workspace.</p><a class="overview-link" href="{% url 'marketplace_list' %}">Explore the marketplace →</a></div>
-            <div class="platform-stats" aria-label="Platform capabilities"><div class="platform-stat"><strong>Discover</strong><span>Search homes and investment opportunities.</span></div><div class="platform-stat"><strong>Manage</strong><span>Buildings, tenants, leases, maintenance, and payments.</span></div><div class="platform-stat"><strong>Understand</strong><span>Occupancy, collection, expenses, and yields.</span></div><div class="platform-stat"><strong>Connect</strong><span>Owners, managers, tenants, investors, and institutions.</span></div></div>
-        </section>
-        <section class="ecosystem" aria-labelledby="ecosystem-title"><div class="section-heading"><h2 id="ecosystem-title">A connected property ecosystem</h2><p>Purpose-built tools that work together instead of leaving each part of the property journey in a separate system.</p></div><div class="module-grid"><article class="module-card"><span class="module-label">Management</span><h3>Run your portfolio</h3><p>Register properties, assign managers, control access, and keep ownership records clear.</p></article><article class="module-card"><span class="module-label">Finance</span><h3>See the real picture</h3><p>Track rent, collections, expenses, occupancy, NOI, and investment performance.</p></article><article class="module-card"><span class="module-label">Tenant experience</span><h3>Keep tenants informed</h3><p>Give tenants access to leases, balances, payment history, maintenance, and updates.</p></article><article class="module-card"><span class="module-label">Marketplace</span><h3>Find opportunities</h3><p>Publish and discover homes, land, commercial properties, and investment opportunities.</p></article><article class="module-card"><span class="module-label">Insights</span><h3>Understand the market</h3><p>Review aggregated rental and availability indicators with clear coverage limitations.</p></article><article class="module-card"><span class="module-label">Administration</span><h3>Stay accountable</h3><p>Moderate listings, manage access, monitor activity, and configure platform operations.</p></article></div></section>
-        <section class="roles" aria-label="Who PropertyEmpire is for"><article class="role-card"><h3>Owners and landlords</h3><p>Build a portfolio, delegate safely, and make better property decisions.</p></article><article class="role-card"><h3>Property managers</h3><p>Manage multiple client portfolios with permission-based access.</p></article><article class="role-card"><h3>Tenants</h3><p>Access rental information, agreements, payments, and maintenance in one place.</p></article><article class="role-card"><h3>Investors and institutions</h3><p>Explore opportunities and use aggregated information responsibly.</p></article></section>
-        <section class="cta" aria-label="Get started"><div><h2>Ready to bring your property work together?</h2><p>Start managing properties or explore what is available in the marketplace.</p></div><a href="{% url 'register' %}">Create an account</a></section>
-        <section class="how-it-works" aria-labelledby="how-title">
-            <div class="how-heading"><h2 id="how-title">How PropertyEmpire works</h2><p>A straightforward way to find, manage, and pay for rental homes.</p></div>
-            <div class="steps">
-                <div class="step"><div class="step-number">1</div><h3>Search</h3><p>Find houses by location, house type, number, or availability.</p></div>
-                <div class="step"><div class="step-number">2</div><h3>Contact</h3><p>View photos and call or WhatsApp the landlord directly.</p></div>
-                <div class="step"><div class="step-number">3</div><h3>Agree terms</h3><p>The landlord confirms availability, rent, deposit, and move-in terms.</p></div>
-                <div class="step"><div class="step-number">4</div><h3>Pay and track</h3><p>Landlords register tenants, create rent charges, and record payments.</p></div>
+            <div class="overview-card">
+                <h2 id="platform-title">One platform for the property journey</h2>
+                <p>
+                    PropertyEmpire connects people who find, own, manage, rent, and research property.
+                    Discover homes, manage portfolios, issue leases, track rental performance,
+                    coordinate maintenance, and access responsible market insights in one connected workspace.
+                </p>
+                <a class="overview-link" href="{% url 'register' %}">
+                    Get started with PropertyEmpire →
+                </a>
             </div>
-            <div class="fee-note"><strong>Fees and payments:</strong> Rent and deposits are set by each landlord and shown on the property. PropertyEmpire supports cash, mobile money, bank transfer, and cheque records. Landlords are charged a {{ platform_fee_percent|floatformat:2 }}% transaction fee plus a monthly subscription of M{{ monthly_subscription|floatformat:2 }}; these platform fees are separate from the tenant’s rent.</div>
+
+            <div class="platform-stats" aria-label="Platform capabilities">
+                <div class="platform-stat">
+                    <strong>Discover</strong>
+                    <span>Find available rental homes.</span>
+                </div>
+                <div class="platform-stat">
+                    <strong>Manage</strong>
+                    <span>Buildings, tenants, leases, maintenance, and payments.</span>
+                </div>
+                <div class="platform-stat">
+                    <strong>Understand</strong>
+                    <span>Occupancy, collection, expenses, and yields.</span>
+                </div>
+                <div class="platform-stat">
+                    <strong>Connect</strong>
+                    <span>Owners, managers, tenants, investors, and service providers.</span>
+                </div>
+            </div>
         </section>
-        {% if search_query %}<section class="results" aria-labelledby="results-title"><div class="results-head"><h2 id="results-title">Properties matching “{{ search_query }}”</h2><p>See the property overview first, then view every house and contact the landlord.</p></div>
-            {% if search_results %}<div class="results-grid">{% for building in search_results %}<article class="property"><div class="property-photo">{% with featured_house=building.available_houses|first %}{% with photo=featured_house.images.all|first %}{% if photo %}<img src="{{ photo.image.url }}" alt="{{ photo.caption|default:building.building_name }}" loading="lazy">{% else %}<div class="no-photo">Property photo</div>{% endif %}{% endwith %}{% endwith %}</div><div class="property-body"><h3>{{ building.building_name }}</h3><p>{{ building.address }}</p><div class="property-stats"><div class="property-stat"><strong>{{ building.total_property_houses }}</strong><span>Houses</span></div><div class="property-stat"><strong>{{ building.available_property_houses }}</strong><span>Available</span></div><div class="property-stat"><strong>{{ building.occupied_property_houses }}</strong><span>Occupied</span></div></div><a class="details-button" href="{% url 'public_building_detail' building.pk %}">View more details</a><div class="contact">{% if building.landlord_phone %}<p>Landlord: <strong>{{ building.landlord_phone }}</strong></p><div class="contact-actions"><a class="contact-button call" href="tel:{{ building.landlord_phone }}">Call</a>{% if building.landlord_whatsapp_url %}<a class="contact-button whatsapp" href="{{ building.landlord_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</div>{% else %}<p>The landlord has not added a public phone number yet.</p>{% endif %}</div></div></article>{% endfor %}</div>{% else %}<div class="empty">No rental properties matched your search. Try another location or search for “available”.</div>{% endif %}
-        </section>{% else %}<div class="empty">Start by searching for a location or an available house.</div>{% endif %}
+
+        <section class="ecosystem" aria-labelledby="ecosystem-title">
+            <div class="section-heading">
+                <h2 id="ecosystem-title">A connected property ecosystem</h2>
+                <p>Purpose-built tools that work together instead of leaving each part of the property journey in a separate system.</p>
+            </div>
+
+            <div class="module-grid">
+                <article class="module-card">
+                    <span class="module-label">Management</span>
+                    <h3>Run your portfolio</h3>
+                    <p>Register properties, assign managers, control access, and keep ownership records clear.</p>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-label">Finance</span>
+                    <h3>See the real picture</h3>
+                    <p>Track rent, collections, expenses, occupancy, NOI, and investment performance.</p>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-label">Tenant experience</span>
+                    <h3>Keep tenants informed</h3>
+                    <p>Give tenants access to leases, balances, payment history, maintenance, and updates.</p>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-label">Property services</span>
+                    <h3>Coordinate property services</h3>
+                    <p>Connect property owners and managers with maintenance professionals, contractors, and service providers.</p>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-label">Insights</span>
+                    <h3>Understand the market</h3>
+                    <p>Review aggregated rental and availability indicators with clear coverage limitations.</p>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-label">Administration</span>
+                    <h3>Stay accountable</h3>
+                    <p>Manage access, monitor activity, and configure platform operations.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="roles" aria-label="Who PropertyEmpire is for">
+            <article class="role-card">
+                <h3>Owners and landlords</h3>
+                <p>Build a portfolio, delegate safely, and make better property decisions.</p>
+            </article>
+
+            <article class="role-card">
+                <h3>Property managers</h3>
+                <p>Manage multiple client portfolios with permission-based access.</p>
+            </article>
+
+            <article class="role-card">
+                <h3>Tenants</h3>
+                <p>Access rental information, agreements, payments, and maintenance in one place.</p>
+            </article>
+
+            <article class="role-card">
+                <h3>Maintenance professionals</h3>
+                <p>Receive work requests, manage assignments, submit quotations, and track completed jobs.</p>
+            </article>
+
+            <article class="role-card">
+                <h3>Investors and institutions</h3>
+                <p>Understand property performance and access aggregated market insights responsibly.</p>
+            </article>
+        </section>
+
+        <section class="cta" aria-label="Get started">
+            <div>
+                <h2>Ready to bring your property work together?</h2>
+                <p>Start managing properties, tenants, finances, and maintenance in one connected platform.</p>
+            </div>
+            <a href="{% url 'register' %}">Create an account</a>
+        </section>
+
+        <section class="how-it-works" aria-labelledby="how-title">
+            <div class="how-heading">
+                <h2 id="how-title">How PropertyEmpire works</h2>
+                <p>A straightforward way to find, manage, and rent properties.</p>
+            </div>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3>Search</h3>
+                    <p>Find houses by location, house type, number, or availability.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3>Contact</h3>
+                    <p>View photos and call or WhatsApp the landlord directly.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3>Agree terms</h3>
+                    <p>The landlord confirms availability, rent, deposit, and move-in terms.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h3>Pay and track</h3>
+                    <p>Landlords register tenants, create rent charges, and record payments.</p>
+                </div>
+            </div>
+
+            <div class="fee-note">
+                <strong>Fees and payments:</strong>
+                Rent and deposits are set by each landlord and shown on the property.
+                PropertyEmpire supports cash, mobile money, bank transfer, and cheque records.
+                Landlords are charged a {{ platform_fee_percent|floatformat:2 }}% transaction fee
+                plus a monthly subscription of M{{ monthly_subscription|floatformat:2 }};
+                these platform fees are separate from the tenant’s rent.
+            </div>
+        </section>
+
+        {% if search_query %}
+        <section class="results" aria-labelledby="results-title">
+            <div class="results-head">
+                <h2 id="results-title">Properties matching “{{ search_query }}”</h2>
+                <p>Explore available properties and contact the landlord for further information.</p>
+            </div>
+
+            {% if search_results %}
+            <div class="results-grid">
+                {% for building in search_results %}
+                <article class="property">
+                    <div class="property-photo">
+                        {% with featured_house=building.available_houses|first %}
+                            {% with photo=featured_house.images.all|first %}
+                                {% if photo %}
+                                    <img
+                                        src="{{ photo.image.url }}"
+                                        alt="{{ photo.caption|default:building.building_name }}"
+                                        loading="lazy"
+                                    >
+                                {% else %}
+                                    <div class="no-photo">Property photo</div>
+                                {% endif %}
+                            {% endwith %}
+                        {% endwith %}
+                    </div>
+
+                    <div class="property-body">
+                        <h3>{{ building.building_name }}</h3>
+                        <p>{{ building.address }}</p>
+
+                        <div class="property-stats">
+                            <div class="property-stat">
+                                <strong>{{ building.total_property_houses }}</strong>
+                                <span>Houses</span>
+                            </div>
+                            <div class="property-stat">
+                                <strong>{{ building.available_property_houses }}</strong>
+                                <span>Available</span>
+                            </div>
+                            <div class="property-stat">
+                                <strong>{{ building.occupied_property_houses }}</strong>
+                                <span>Occupied</span>
+                            </div>
+                        </div>
+
+                        <a class="details-button" href="{% url 'public_building_detail' building.pk %}">
+                            View more details
+                        </a>
+
+                        <div class="contact">
+                            {% if building.landlord_phone %}
+                                <p>Landlord: <strong>{{ building.landlord_phone }}</strong></p>
+
+                                <div class="contact-actions">
+                                    <a class="contact-button call" href="tel:{{ building.landlord_phone }}">
+                                        Call
+                                    </a>
+
+                                    {% if building.landlord_whatsapp_url %}
+                                    <a
+                                        class="contact-button whatsapp"
+                                        href="{{ building.landlord_whatsapp_url }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                    >
+                                        WhatsApp
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <p>The landlord has not added a public phone number yet.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty">
+                No rental properties matched your search. Try another location or search for “available”.
+            </div>
+            {% endif %}
+        </section>
+        {% else %}
+        <div class="empty">Start by searching for a location or an available house.</div>
+        {% endif %}
     </main>
 </body>
 </html>
+
