@@ -11,7 +11,7 @@
 <!-- Hero Banner -->
 <div class="hero-banner">
     <div class="hero-content">
-        <div class="hero-greeting">Welcome to your portal</div>
+
         <h1 class="hero-title">Hello, <span>{{ tenant.full_name }}</span> </h1>
         <p class="hero-subtitle">
             {% if tenant.house %}
@@ -32,21 +32,8 @@
             <a href="{% url 'report_issue' %}" class="btn btn-secondary"> Report Issue</a>
         </div>
     </div>
-    <div class="hero-illustration"></div>
 </div>
 
-<div class="card" style="border-left: 4px solid var(--primary);">
-    <div style="display: flex; gap: 0.9rem; align-items: flex-start;">
-        <div style="font-size: 1.25rem; line-height: 1;">✓</div>
-        <div>
-            <h2 class="card-title" style="margin-bottom: 0.35rem;">How rent payment works</h2>
-            <p style="margin: 0; color: var(--text-secondary);">
-                Choose an outstanding rent charge, enter the amount and payment details, then submit it for verification.
-                Your landlord confirms the payment before it is added to your official payment history.
-            </p>
-        </div>
-    </div>
-</div>
 
 <div class="card" style="background: linear-gradient(135deg, var(--surface-subtle, #f7f8fa), rgba(24, 119, 242, 0.08)); border: 1px solid rgba(24, 119, 242, 0.25);">
     {% if next_unpaid_charge %}
@@ -66,7 +53,6 @@
             <p style="margin: 0; color: var(--text-secondary);">There is no unpaid rent charge available for payment right now.</p>
         </div>
     </div>
-    <p style="margin: 0; color: var(--text-secondary);">Your landlord must create the rent charge before you can submit a payment. Once it appears under Rent Charges, select <strong>Initiate payment</strong>.</p>
     {% endif %}
 </div>
 
