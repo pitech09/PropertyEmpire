@@ -642,12 +642,8 @@
     <header class="header">
         <div class="header-inner">
             <a class="brand" href="{% url 'landing' %}">
-<<<<<<< HEAD
                 
                 <span class="brand-name">Property</span><span>Empire</span>
-=======
-                PropertyEmpire
->>>>>>> 10a2c74 (Remove obsolete test files and utility scripts)
             </a>
 
             <nav class="nav" aria-label="Account navigation">
@@ -659,15 +655,9 @@
 
     <main class="page">
         <section class="hero" aria-labelledby="search-title">
-<<<<<<< HEAD
             <div class="brand-label">Property management ecosystem</div>
             <h1 id="search-title">Find your next rental home. </h1>
             <p>Search houses by location or availability, then speak directly with the landlord.</p>
-=======
-            <div class="">Property management ecosystem</div>
-            <h1 id="search-title">Find a place to call home</h1>
-            <p>Search houses to by location or availability, then speak directly with the landlord.</p>
->>>>>>> 10a2c74 (Remove obsolete test files and utility scripts)
 
             <form class="search" action="{% url 'landing' %}" method="get" role="search">
                 <label class="sr-only" for="property-search">Search rental houses</label>
@@ -682,16 +672,9 @@
                 <button type="submit">Search</button>
             </form>
 
-<<<<<<< HEAD
             <p class="hint">Search terms include available, vacant, open, occupied, and rented.</p> 
 
         {% if search_query %}
-=======
-            <p class="hint">Search terms include available, vacant, open, occupied, and rented.</p>
-        </section>
-
-         {% if search_query %}
->>>>>>> 10a2c74 (Remove obsolete test files and utility scripts)
         <section class="results" aria-labelledby="results-title">
             <div class="results-head">
                 <h2 id="results-title">Properties matching “{{ search_query }}”</h2>
