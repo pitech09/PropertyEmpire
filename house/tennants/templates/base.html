@@ -1287,6 +1287,9 @@
                 {% elif request.user.tenant_set.exists %}
                 <li><a href="{% url 'tenant_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'tenant_dashboard' %}active{% endif %}">Dashboard</a></li>
                 <li><a href="{% url 'report_issue' %}" class="nav-link {% if request.resolver_match.url_name == 'report_issue' %}active{% endif %}">Report Issue</a></li>
+                {% elif request.user.worker_profile %}
+                <li><a href="{% url 'worker_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'worker_dashboard' %}active{% endif %}">Dashboard</a></li>
+
                 {% else %}
                 <li><a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
                 <li><a href="{% url 'landlord_financial_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'landlord_financial_dashboard' %}active{% endif %}">Financials</a></li>

@@ -1,0 +1,5 @@
+1. property owner should see worker bids.
+2. tenants should be notified on assignment of the repair man
+3. the management invite link from property owner plus permissions
+4. show count on the headers for any new events.
+5. Landowner gets sms when tenant pays. and urge them to approve/. provide a link

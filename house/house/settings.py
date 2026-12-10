@@ -74,9 +74,9 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = False
 
-DEBUG = os.getenv("DEBUG", "False").strip().lower() == "true"
+DEBUG = os.getenv("DEBUG").strip().lower() == "true"
 
-"""if not DEBUG:
+if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000  # 1 year
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
@@ -95,7 +95,7 @@ else:
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
-"""
+
 
 
 INSTALLED_APPS = [
@@ -256,27 +256,27 @@ WSGI_APPLICATION = "house.wsgi.application"
 
 # Database
 # PostgreSQL/Supabase configuration.
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("DB_NAME"),
-        "USER": os.environ.get("DB_USER"),
-        "PASSWORD": os.environ.get("DB_PASSWORD"),
-        "HOST": os.environ.get("DB_HOST"),
-        "PORT": os.environ.get("DB_PORT"),
-        "OPTIONS": {
-            "sslmode": os.environ.get("DB_SSLMODE", "require"),
-        },
-    }
-}
+#DATABASES = {
+#    "default": {
+#        "ENGINE": "django.db.backends.postgresql",
+#        "NAME": os.environ.get("DB_NAME"),
+#        "USER": os.environ.get("DB_USER"),
+#        "PASSWORD": os.environ.get("DB_PASSWORD"),
+#        "HOST": os.environ.get("DB_HOST"),
+#        "PORT": os.environ.get("DB_PORT"),
+#        "OPTIONS": {
+#            "sslmode": os.environ.get("DB_SSLMODE", "require"),
+#        },
+#    }
+#}
 
 # Local development fallback:
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.sqlite3",
-#         "NAME": BASE_DIR / "db.sqlite3",
-#     }
-# }
+DATABASES = {
+     "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+    }
+}
 
 
 
@@ -307,8 +307,8 @@ LOGOUT_REDIRECT_URL = "/"
 
 
 # Internationalization
-LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"
+LANGUAGE_CODE = "en-sa"
+TIME_ZONE = "Africa/Johannesburg"
 USE_I18N = True
 USE_TZ = True
 

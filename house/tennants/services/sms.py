@@ -36,6 +36,7 @@ class TwilioNotificationService:
         max_length = getattr(settings, "SMS_MAX_LENGTH", 160)
         if max_length and len(message) > max_length:
             logger.warning("SMS message trimmed from %s to %s characters", len(message), max_length)
+            print(message)
             return message[: max_length - 3].rstrip() + "..."
         return message
 
@@ -95,6 +96,7 @@ class TwilioNotificationService:
             "recipients": [str(to_number)],
             "message": message,
         }
+        logger.info(f'message: {payload["message"]}')
         if self.textbee_sim_subscription_id:
             try:
                 payload["simSubscriptionId"] = int(self.textbee_sim_subscription_id)
@@ -121,7 +123,8 @@ class TwilioNotificationService:
             return True, message_id
         except requests.RequestException as e:
             detail = getattr(e.response, "text", "") if getattr(e, "response", None) is not None else str(e)
-            logger.error(f"Failed to send SMS to {to_number} via TextBee: {detail}")
+            logger.error(f"Failed to send SMS to {to_number} via TextBee: {detail}, message for dev only: {payload['message']}")
+
             return False, detail
 
     def send_whatsapp(self, to_number, message):

@@ -12,12 +12,11 @@
 <div class="hero-banner">
     <div class="hero-content">
         <div class="hero-greeting">{{ now|date:"l" }} &middot; {{ now|date:"M d, Y" }}</div>
-        <h1 class="hero-title">Welcome back, <span>{{ request.user.username }}</span></h1>
+        <h1 class="hero-title"> <span>{{ request.user.username }}</span></h1>
         <p class="hero-subtitle">Here's what's happening across your property portfolio today.</p>
         <div class="hero-actions" style="margin-top: 1rem;">
             <a href="{% url 'reports' %}" class="btn btn-primary"> View Reports</a>
             <a href="{% url 'rent_charge_bulk_create' %}" class="btn btn-secondary"> Bulk Create Charges</a>
-            <a href="{% url 'marketplace_list' %}" class="btn btn-secondary"> Marketplace</a>
         </div>
     </div>
 
@@ -159,16 +158,18 @@
             <div class="tile-label">Investment Performance</div>
             <div class="tile-desc">Compare occupancy, NOI, and yields</div>
         </a>
-        <a href="{% url 'marketplace_my_listings' %}" class="action-tile tile-blue">
-            <div class="tile-label">Marketplace</div>
-            <div class="tile-desc">Publish opportunities and answer enquiries</div>
-        </a>
+
         <a href="{% url 'institutional_dashboard' %}" class="action-tile tile-amber">
             <div class="tile-label">Market Insights</div>
             <div class="tile-desc">Aggregated market intelligence</div>
         </a>
         <a href="{% url 'worker_register' %}" class="action-tile">
             <div class="tile-label">Hire Workers</div>
+            <div class="tile-desc">Add maintenance staff</div>
+        </a>
+
+        <a href="{% url 'worker_register' %}" class="action-tile">
+            <div class="tile-label">Inic</div>
             <div class="tile-desc">Add maintenance staff</div>
         </a>
     </div>
