@@ -6,6 +6,7 @@ from pathlib import Path
 from decimal import Decimal
 import os
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 
 load_dotenv()
@@ -13,8 +14,28 @@ load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+def env_bool(name, default=False):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_list(name, default=()):
+    value = os.getenv(name)
+    if value is None:
+        return list(default)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+DEBUG = env_bool("DEBUG", False)
+
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not SECRET_KEY and not DEBUG:
+    raise ImproperlyConfigured("SECRET_KEY must be set when DEBUG is false")
+SECRET_KEY = SECRET_KEY or "django-insecure-local-development-only"
 
 
 REDIS_HOST = os.getenv("REDIS_URL")
@@ -43,7 +64,7 @@ EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "25"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "False") == "True"
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@propertyempire.local")
 
 PLATFORM_TRANSACTION_FEE_RATE = Decimal(os.getenv("PLATFORM_TRANSACTION_FEE_RATE", "0.01"))
@@ -62,31 +83,32 @@ BANK_TRANSFER_ACCOUNT_NAME = os.getenv("BANK_TRANSFER_ACCOUNT_NAME", "")
 BANK_TRANSFER_ACCOUNT_NUMBER = os.getenv("BANK_TRANSFER_ACCOUNT_NUMBER", "")
 BANK_TRANSFER_BANK_NAME = os.getenv("BANK_TRANSFER_BANK_NAME", "")
 
-BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
+BASE_URL = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
 
 
+ALLOWED_HOSTS = env_list(
+    "ALLOWED_HOSTS",
+    ("localhost", "127.0.0.1") if DEBUG else (),
+)
+CSRF_TRUSTED_ORIGINS = env_list(
+    "CSRF_TRUSTED_ORIGINS",
+    (
+        "http://localhost:8000",
+        "http://localhost:8080",
+        "http://127.0.0.1:8000",
+        "http://127.0.0.1:3000",
+    ) if DEBUG else (),
+)
+CORS_ALLOWED_ORIGINS = env_list(
+    "CORS_ALLOWED_ORIGINS",
+    ("http://localhost:8080", "http://127.0.0.1:3000") if DEBUG else (),
+)
 
-CSRF_TRUSTED_ORIGINS = [
-    "https://propertyempire.onrender.com",
-    "http://localhost:8000",
-    "http://localhost:8080",
-    "http://127.0.0.1:8000",
-    "http://127.0.0.1:3000",
-]
-
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "propertyempire.onrender.com", ".onrender.com"]
-
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:8080",
-    "http://127.0.0.1:3000",
-    "https://propertyempire.onrender.com",
-]
+if not DEBUG and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured("ALLOWED_HOSTS must contain the production hostname")
 
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = False
-
-DEBUG = os.getenv("DEBUG", "false").strip().lower() == "true"
 
 if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000  # 1 year
@@ -107,6 +129,13 @@ else:
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+X_FRAME_OPTIONS = "DENY"
 
 
 
@@ -221,7 +250,10 @@ REST_FRAMEWORK = {
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1"),
+        "LOCATION": os.getenv(
+            "REDIS_URL",
+            "redis://127.0.0.1:6379/1" if DEBUG else "",
+        ),
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
             "IGNORE_EXCEPTIONS": True,
@@ -229,6 +261,9 @@ CACHES = {
         "KEY_PREFIX": "house",
     }
 }
+
+if not DEBUG and not os.getenv("REDIS_URL"):
+    raise ImproperlyConfigured("REDIS_URL must be set when DEBUG is false")
 
 CACHE_TTL = 60 * 15  # 15 minutes
 
@@ -269,14 +304,18 @@ WSGI_APPLICATION = "house.wsgi.application"
 
 # Database. PostgreSQL is selected when DB_HOST is configured; SQLite remains
 # an explicit local-development fallback.
-if os.getenv("DB_HOST"):
+DB_HOST = os.getenv("DB_HOST")
+if not DEBUG and not DB_HOST:
+    raise ImproperlyConfigured("DB_HOST must be set for the production database")
+
+if DB_HOST:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
             "NAME": os.getenv("DB_NAME", "postgres"),
             "USER": os.getenv("DB_USER", "postgres"),
             "PASSWORD": os.getenv("DB_PASSWORD", ""),
-            "HOST": os.getenv("DB_HOST"),
+            "HOST": DB_HOST,
             "PORT": os.getenv("DB_PORT", "5432"),
             "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "600")),
             "OPTIONS": {
@@ -333,15 +372,26 @@ STATIC_URL = "/static/"
 
 
 # Cloudinary configuration
+USE_CLOUDINARY_STORAGE = env_bool("USE_CLOUDINARY_STORAGE", not DEBUG)
 CLOUDINARY_STORAGE = {
     "CLOUD_NAME": os.getenv("CLOUDINARY_CLOUD_NAME", ""),
     "API_KEY": os.getenv("CLOUDINARY_API_KEY", ""),
     "API_SECRET": os.getenv("CLOUDINARY_API_SECRET", ""),
 }
 
+if USE_CLOUDINARY_STORAGE and not all(CLOUDINARY_STORAGE.values()) and not DEBUG:
+    raise ImproperlyConfigured(
+        "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET "
+        "must be set when USE_CLOUDINARY_STORAGE is enabled"
+    )
+
 STORAGES = {
     "default": {
-        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        "BACKEND": (
+            "cloudinary_storage.storage.MediaCloudinaryStorage"
+            if USE_CLOUDINARY_STORAGE
+            else "django.core.files.storage.FileSystemStorage"
+        ),
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
@@ -354,4 +404,4 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-KEEPALIVE_URL = "http://propertyempire.onrender.com/api/health/"
+KEEPALIVE_URL = f"{BASE_URL}/api/health/"
