@@ -10,6 +10,7 @@ from tennants.models import (
     PropertyManagerAssignment,
     PropertyManagerInvitation,
     PropertyOwnership,
+    PropertyWorkerAssignment,
     UserRole,
 )
 
@@ -71,6 +72,23 @@ def can_manage_assignment(user, building):
     return owner_buildings(user).filter(pk=building.pk).exists() or organisation_admin_buildings(user).filter(pk=building.pk).exists()
 
 
+def can_invite_staff(user, building):
+    return (
+        UserRole.objects.filter(user=user, role="manager").exists()
+        and PropertyManagerAssignment.objects.filter(
+            manager=user, building=building, status="accepted", assignment_type="manager"
+        ).exists()
+    )
+
+
+def can_revoke_staff(user, assignment):
+    return can_manage_assignment(user, assignment.building) or (
+        assignment.assignment_type == "staff"
+        and assignment.invited_by_id == user.pk
+        and can_invite_staff(user, assignment.building)
+    )
+
+
 def record_property_event(actor, action, building=None, **metadata):
     return PropertyAuditEvent.objects.create(
         actor=actor, building=building, action=action, metadata=metadata
@@ -87,3 +105,21 @@ def assignment_for(user, building):
     return PropertyManagerAssignment.objects.filter(
         manager=user, building=building, status="accepted"
     ).first()
+
+
+def worker_buildings(worker):
+    """Return only properties assigned by a manager who still manages them."""
+    assignments = PropertyWorkerAssignment.objects.filter(
+        worker=worker, status="active"
+    ).select_related("building", "manager")
+    building_ids = [
+        assignment.building_id
+        for assignment in assignments
+        if PropertyManagerAssignment.objects.filter(
+            building_id=assignment.building_id,
+            manager_id=assignment.manager_id,
+            status="accepted",
+            assignment_type="manager",
+        ).exists()
+    ]
+    return FlatBuilding.objects.filter(pk__in=building_ids)

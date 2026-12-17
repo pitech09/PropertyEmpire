@@ -16,6 +16,7 @@
         <div class="detail-item"><div class="detail-label">Username</div><div class="detail-value">{{ request.user.username }}</div></div>
         <div class="detail-item"><div class="detail-label">Email</div><div class="detail-value">{{ worker.email }}</div></div>
         <div class="detail-item"><div class="detail-label">Member Since</div><div class="detail-value">{{ worker.created_at|date:"M d, Y" }}</div></div>
+        <div class="detail-item"><div class="detail-label">Service location</div><div class="detail-value">{{ worker.locality|default:"-" }}{% if worker.region %}, {{ worker.region }}{% endif %}{% if worker.country %}, {{ worker.country }}{% endif %}</div></div>
     </div>
     <form method="post">
         {% csrf_token %}

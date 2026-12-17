@@ -5,7 +5,6 @@ Django settings for house project.
 from pathlib import Path
 from decimal import Decimal
 import os
-from re import DEBUG
 from dotenv import load_dotenv
 
 
@@ -50,6 +49,19 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@propertyempire.loc
 PLATFORM_TRANSACTION_FEE_RATE = Decimal(os.getenv("PLATFORM_TRANSACTION_FEE_RATE", "0.01"))
 LANDLORD_MONTHLY_SUBSCRIPTION = Decimal(os.getenv("LANDLORD_MONTHLY_SUBSCRIPTION", "200.00"))
 
+# Direct payment rails. Keep provider credentials server-side; the application
+# should only receive verified callbacks before posting a payment to the ledger.
+MPESA_API_BASE_URL = os.getenv("MPESA_API_BASE_URL", "")
+MPESA_API_KEY = os.getenv("MPESA_API_KEY", "")
+MPESA_API_SECRET = os.getenv("MPESA_API_SECRET", "")
+MPESA_MERCHANT_ID = os.getenv("MPESA_MERCHANT_ID", "")
+ECOCASH_API_BASE_URL = os.getenv("ECOCASH_API_BASE_URL", "")
+ECOCASH_API_KEY = os.getenv("ECOCASH_API_KEY", "")
+ECOCASH_API_SECRET = os.getenv("ECOCASH_API_SECRET", "")
+BANK_TRANSFER_ACCOUNT_NAME = os.getenv("BANK_TRANSFER_ACCOUNT_NAME", "")
+BANK_TRANSFER_ACCOUNT_NUMBER = os.getenv("BANK_TRANSFER_ACCOUNT_NUMBER", "")
+BANK_TRANSFER_BANK_NAME = os.getenv("BANK_TRANSFER_BANK_NAME", "")
+
 BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
 
 
@@ -74,7 +86,7 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = False
 
-DEBUG = os.getenv("DEBUG").strip().lower() == "true"
+DEBUG = os.getenv("DEBUG", "false").strip().lower() == "true"
 
 if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000  # 1 year
@@ -246,6 +258,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "tennants.context_processors.operational_counts",
             ],
         },
     },
@@ -254,29 +267,30 @@ TEMPLATES = [
 WSGI_APPLICATION = "house.wsgi.application"
 
 
-# Database
-# PostgreSQL/Supabase configuration.
-#DATABASES = {
-#    "default": {
-#        "ENGINE": "django.db.backends.postgresql",
-#        "NAME": os.environ.get("DB_NAME"),
-#        "USER": os.environ.get("DB_USER"),
-#        "PASSWORD": os.environ.get("DB_PASSWORD"),
-#        "HOST": os.environ.get("DB_HOST"),
-#        "PORT": os.environ.get("DB_PORT"),
-#        "OPTIONS": {
-#            "sslmode": os.environ.get("DB_SSLMODE", "require"),
-#        },
-#    }
-#}
-
-# Local development fallback:
-DATABASES = {
-     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# Database. PostgreSQL is selected when DB_HOST is configured; SQLite remains
+# an explicit local-development fallback.
+if os.getenv("DB_HOST"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "postgres"),
+            "USER": os.getenv("DB_USER", "postgres"),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": os.getenv("DB_HOST"),
+            "PORT": os.getenv("DB_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "600")),
+            "OPTIONS": {
+                "sslmode": os.getenv("DB_SSLMODE", "require"),
+            },
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 
 

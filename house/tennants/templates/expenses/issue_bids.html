@@ -6,6 +6,18 @@
     <a href="{% url 'issue_list' %}" class="btn btn-secondary"> Back to Issues</a>
 </div>
 
+{% if issue.work_order %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Assigned work and completion proof</h2>
+        <span class="badge {% if issue.work_order.status == 'pending_review' %}badge-warning{% elif issue.work_order.status == 'completed' %}badge-success{% else %}badge-info{% endif %}">{{ issue.work_order.get_status_display }}</span>
+    </div>
+    <p><strong>Assigned worker:</strong> {{ issue.work_order.worker.full_name }}</p>
+    {% if issue.work_order.completion_notes %}<p style="white-space: pre-wrap;"><strong>Worker notes</strong><br>{{ issue.work_order.completion_notes }}</p>{% endif %}
+    {% if issue.work_order.completion_proof %}<a class="btn btn-secondary btn-sm" href="{{ issue.work_order.completion_proof.url }}" target="_blank" rel="noopener">Open completion proof</a>{% elif issue.work_order.status == 'pending_review' %}<p class="text-muted">The worker marked this job ready for review but did not attach a file.</p>{% else %}<p class="text-muted">Completion proof will appear here when the worker submits it.</p>{% endif %}
+</div>
+{% endif %}
+
 <div class="card">
     <div class="card-header">
         <h2 class="card-title">Issue Details</h2>

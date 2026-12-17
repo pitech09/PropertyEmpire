@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Invite Property Manager - PropertyEmpire{% endblock %}
+{% block title %}{% if invite_staff %}Add property staff{% else %}Invite property manager{% endif %} - PropertyEmpire{% endblock %}
+
+{% block extra_head %}
+<style>
+.invite-shell{max-width:760px;margin:0 auto}.invite-hero{margin-bottom:22px}.eyebrow{margin:0 0 7px;color:var(--primary);font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.invite-hero h1{margin:0;font-size:clamp(1.7rem,3vw,2.35rem)}.invite-hero p{margin:7px 0 0;color:var(--text-secondary)}.invite-card{padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 8px 24px rgba(31,42,36,.05)}.invite-context{padding:13px 15px;margin-bottom:22px;border:1px solid #d7e7dd;border-radius:10px;background:#f0f8f3;color:#35634a}.invite-form{display:grid;grid-template-columns:1fr 1fr;gap:18px}.invite-field{display:flex;flex-direction:column;gap:7px}.invite-field.full-width,.invite-actions{grid-column:1/-1}.invite-field label{font-size:.82rem;font-weight:750}.invite-field input[type=email]{width:100%}.permission-title{grid-column:1/-1;margin:3px 0 -5px;color:var(--text-secondary);font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.permission{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--border);border-radius:9px}.permission input{accent-color:var(--primary)}.errorlist{margin:0;color:#9a3b35;font-size:.78rem;list-style:none;padding:0}.invite-actions{display:flex;gap:10px;align-items:center;padding-top:4px}@media(max-width:650px){.invite-form{grid-template-columns:1fr}.invite-field.full-width,.invite-actions,.permission-title{grid-column:auto}}
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="page-header"><h1 class="page-title">Invite a <span>Property Manager</span></h1></div>
-<div class="card" style="max-width:760px;">
-    <p>Property: <strong>{{ building.building_name }}</strong>. Ownership remains with you.</p>
-    <form method="post" class="form-grid">{% csrf_token %}
-        {{ form.non_field_errors }}
-        {% for field in form %}<div class="form-group{% if field.name == 'manager_email' %} full-width{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
-        <div class="full-width"><button type="submit" class="btn btn-primary">Send invitation</button> <a href="{% url 'management_assignments' %}" class="btn btn-secondary">Cancel</a></div>
-    </form>
-</div>
+<main class="invite-shell"><header class="invite-hero"><p class="eyebrow">Property operations</p><h1>{% if invite_staff %}Add property staff{% else %}Invite a property manager{% endif %}</h1><p>Choose an existing registered user and set their access for one property.</p></header><section class="invite-card"><div class="invite-context"><strong>{{ building.building_name }}</strong><br>{% if invite_staff %}The staff member will work under your property-manager account.{% else %}Ownership remains with you. The manager can only use the permissions selected below.{% endif %}</div><form method="post" class="invite-form">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}{% if field.name == 'manager_email' %}<div class="invite-field full-width"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% elif field.name == 'can_manage_property' %}<p class="permission-title">Access permissions</p><label class="permission"><span>{{ field }} {{ field.label }}</span></label>{% elif field.field.widget.input_type == 'checkbox' %}<label class="permission"><span>{{ field }} {{ field.label }}</span></label>{% else %}<div class="invite-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+<div class="invite-actions"><button type="submit" class="btn btn-primary">Send invitation</button><a href="{% url 'management_assignments' %}" class="btn btn-secondary">Cancel</a></div></form></section></main>
 {% endblock %}

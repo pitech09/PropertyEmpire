@@ -163,15 +163,6 @@
             <div class="tile-label">Market Insights</div>
             <div class="tile-desc">Aggregated market intelligence</div>
         </a>
-        <a href="{% url 'worker_register' %}" class="action-tile">
-            <div class="tile-label">Hire Workers</div>
-            <div class="tile-desc">Add maintenance staff</div>
-        </a>
-
-        <a href="{% url 'worker_register' %}" class="action-tile">
-            <div class="tile-label">Inic</div>
-            <div class="tile-desc">Add maintenance staff</div>
-        </a>
     </div>
 </div>
 
@@ -276,6 +267,7 @@
                     <th>Tenant</th>
                     <th>House</th>
                     <th>Status</th>
+                    <th>Bids</th>
                     <th>Reported</th>
                     <th>Actions</th>
                 </tr>
@@ -301,6 +293,7 @@
                             {{ issue.get_status_display }}
                         </span>
                     </td>
+                    <td><a href="{% url 'issue_bids' issue.pk %}" class="btn btn-secondary btn-sm">{{ issue.bid_count|default:0 }} bid{{ issue.bid_count|default:0|pluralize }}</a></td>
                     <td>{{ issue.created_at|date:"M d, Y" }}</td>
                     <td>
                         <div class="action-buttons">

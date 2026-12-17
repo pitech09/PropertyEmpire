@@ -1,12 +1,16 @@
 from django.contrib import admin
 from .models import (LandlordProfile, PasswordResetCode, SMSRetryMessage, Tenant, House,
                      Payment, FlatBuilding, RentCharge, Issue, UserRole, Organisation,
+                     PaymentRequest, PaymentAttempt,
                      OrganisationMembership, PropertyOwnership, PropertyManagerAssignment,
                      PropertyManagerInvitation, PropertyAuditEvent, LeaseTemplate,
                      PropertyRule, PropertyValuation, Lease, LeaseVersion, LeaseAcknowledgement,
+                     LeaseChecklistItem, LeaseRenewal,
+                     MaintenanceWorkOrder,
                      MarketplaceListing, SavedOpportunity, InvestmentEnquiry,
                      InstitutionalAccessGrant, MarketInsightSnapshot,
                      SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage)
+from .models import RentalApplication, ShowingRequest
 from django.contrib.auth.models import Group
 from rest_framework.authtoken.models import Token
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
@@ -97,6 +101,35 @@ class PaymentAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
 
+
+@admin.register(PaymentRequest)
+class PaymentRequestAdmin(admin.ModelAdmin):
+    list_display = ('tenant', 'amount', 'payment_method', 'payment_provider', 'status', 'created_at')
+    list_filter = ('status', 'payment_method', 'payment_provider')
+    search_fields = ('tenant__full_name', 'payment_reference')
+
+
+@admin.register(PaymentAttempt)
+class PaymentAttemptAdmin(admin.ModelAdmin):
+    list_display = ('payment_request', 'provider', 'amount', 'status', 'external_reference', 'created_at')
+    list_filter = ('provider', 'status')
+    search_fields = ('external_reference', 'payment_request__tenant__full_name')
+    readonly_fields = ('idempotency_key', 'created_at', 'updated_at', 'completed_at')
+
+
+@admin.register(RentalApplication)
+class RentalApplicationAdmin(admin.ModelAdmin):
+    list_display = ('reference', 'full_name', 'house', 'status', 'submitted_at', 'reviewed_by')
+    list_filter = ('status',)
+    search_fields = ('reference', 'full_name', 'email', 'phone')
+
+
+@admin.register(ShowingRequest)
+class ShowingRequestAdmin(admin.ModelAdmin):
+    list_display = ('full_name', 'email', 'phone', 'house', 'application', 'requested_for', 'status', 'reviewed_by')
+    list_filter = ('status',)
+    search_fields = ('full_name', 'email', 'phone', 'house__house_number', 'application__reference')
+
 @admin.register(FlatBuilding)
 class FlatBuildingAdmin(admin.ModelAdmin):
     list_display = ('user','building_name', 'address', 'number_of_houses', 'how_many_occupied', 'vacant_houses','tenant_count')
@@ -133,7 +166,7 @@ class RentChargeAdmin(admin.ModelAdmin):
 @admin.register(Issue)
 class IssueAdmin(admin.ModelAdmin):
     list_display = ("title", "tenant", "house", "building", "status", "created_at")
-    list_filter = ("status", "tenant__house__flat_building")
+    list_filter = ("status", "priority", "category", "is_emergency", "tenant__house__flat_building")
     search_fields = (
         "title",
         "description",
@@ -152,6 +185,13 @@ class IssueAdmin(admin.ModelAdmin):
         if obj.tenant and obj.tenant.house and obj.tenant.house.flat_building:
             return obj.tenant.house.flat_building.building_name
         return "-"
+
+
+@admin.register(MaintenanceWorkOrder)
+class MaintenanceWorkOrderAdmin(admin.ModelAdmin):
+    list_display = ("issue", "worker", "status", "scheduled_for", "approved_amount", "actual_amount")
+    list_filter = ("status",)
+    search_fields = ("issue__title", "worker__full_name", "vendor_reference")
 
 
 @admin.register(LandlordProfile)
@@ -191,6 +231,12 @@ class OrganisationAdmin(admin.ModelAdmin):
 @admin.register(LeaseTemplate, PropertyRule, PropertyValuation, Lease, LeaseVersion, LeaseAcknowledgement)
 class LeaseAdmin(admin.ModelAdmin):
     list_display = ("__str__",)
+
+
+@admin.register(LeaseChecklistItem, LeaseRenewal)
+class LeaseLifecycleAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "status")
+    list_filter = ("status",)
 
 
 @admin.register(MarketplaceListing, SavedOpportunity, InvestmentEnquiry)

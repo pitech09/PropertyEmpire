@@ -13,8 +13,26 @@
 
 <div class="page-header">
     <h1 class="page-title">Maintenance <span>Report</span></h1>
-    <a href="{% url 'issue_edit' issue.pk %}" class="btn btn-primary">Update Status</a>
+    <div class="action-buttons">
+        <a href="{% url 'issue_bids' issue.pk %}" class="btn btn-secondary">View bids ({{ issue.bids|length }})</a>
+        <a href="{% url 'issue_edit' issue.pk %}" class="btn btn-primary">Update Status</a>
+    </div>
 </div>
+
+{% if issue.work_order %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Assigned work</h2>
+        <span class="badge {% if issue.work_order.status == 'completed' %}badge-success{% elif issue.work_order.status == 'pending_review' %}badge-warning{% else %}badge-info{% endif %}">{{ issue.work_order.get_status_display }}</span>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item"><div class="detail-label">Worker</div><div class="detail-value">{{ issue.work_order.worker.full_name }}</div></div>
+        <div class="detail-item"><div class="detail-label">Proof submitted</div><div class="detail-value">{{ issue.work_order.proof_submitted_at|date:"M d, Y H:i"|default:"Not yet" }}</div></div>
+    </div>
+    {% if issue.work_order.completion_notes %}<p style="white-space: pre-wrap; color: var(--text-secondary);"><strong>Completion notes</strong><br>{{ issue.work_order.completion_notes }}</p>{% endif %}
+    {% if issue.work_order.completion_proof %}<a class="btn btn-secondary btn-sm" href="{{ issue.work_order.completion_proof.url }}" target="_blank" rel="noopener">Open completion proof</a>{% endif %}
+</div>
+{% endif %}
 
 <div class="card">
     <div class="card-header">

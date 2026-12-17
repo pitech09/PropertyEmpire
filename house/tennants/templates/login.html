@@ -4,114 +4,469 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In - PropertyEmpire</title>
+    <title>Sign In · PropertyEmpire</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ["Inter", "system-ui", "sans-serif"],
-              display: ["Manrope", "Inter", "system-ui", "sans-serif"],
-            },
-          },
-        },
-      };
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <style>
+        :root {
+            --bg: #FAF8F5;
+            --bg-alt: #F2EFEA;
+            --surface: #FFFFFF;
+            --primary: #3D6B5E;
+            --primary-dark: #2E5449;
+            --accent: #C8A97E;
+            --accent-soft: #E8DBC4;
+            --text: #1F2A24;
+            --text-soft: #5C6B63;
+            --border: #E3DDD3;
+            --border-strong: #D2CABB;
+            --danger: #B44A3D;
+            --danger-bg: #FBEDEB;
+            --info-bg: #E9F2EE;
+            --info-border: #B8D4C4;
+            --info-text: #1F5C3A;
+            --radius-sm: 8px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .serif {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-style: italic;
+            font-weight: 400;
+        }
+
+        /* ---- Shell ---- */
+
+        .auth-shell {
+            width: min(1080px, 100%);
+            margin: 0 auto;
+        }
+
+        .auth-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-soft);
+            text-decoration: none;
+            font-size: .88rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            transition: color .15s ease;
+        }
+        .auth-back:hover { color: var(--primary); }
+        .auth-back svg { width: 16px; height: 16px; }
+
+        .auth-grid {
+            display: grid;
+            grid-template-columns: 5fr 7fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+
+        /* ---- Brand panel (left) ---- */
+
+        .auth-panel {
+            position: relative;
+            overflow: hidden;
+            background: var(--primary);
+            color: #fff;
+            border-radius: var(--radius-lg);
+            padding: 44px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 540px;
+        }
+
+        .auth-panel::after {
+            content: '';
+            position: absolute;
+            width: 320px;
+            height: 320px;
+            right: -120px;
+            bottom: -120px;
+            border: 44px solid rgba(255, 255, 255, .06);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .auth-panel-mark {
+            display: inline-grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, .14);
+            border-radius: 10px;
+            font-size: .76rem;
+            font-weight: 700;
+            margin-bottom: 32px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-panel-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-panel h1 {
+            font-size: clamp(1.75rem, 2.6vw, 2.2rem);
+            line-height: 1.15;
+            letter-spacing: -.02em;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .auth-panel h1 .serif {
+            color: var(--accent-soft);
+            display: block;
+        }
+
+        .auth-panel-lead {
+            color: rgba(255, 255, 255, .82);
+            font-size: .95rem;
+            line-height: 1.55;
+            margin-bottom: 28px;
+            max-width: 320px;
+        }
+
+        .benefits {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .benefits li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            color: rgba(255, 255, 255, .92);
+            font-size: .9rem;
+            line-height: 1.5;
+        }
+        .benefits li::before {
+            content: '';
+            flex: none;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: 8px;
+        }
+
+        .auth-panel-trust {
+            position: relative;
+            z-index: 1;
+            color: rgba(255, 255, 255, .68);
+            font-size: .8rem;
+            line-height: 1.5;
+            padding-top: 22px;
+            border-top: 1px solid rgba(255, 255, 255, .16);
+            max-width: 280px;
+        }
+
+        /* ---- Form card (right) ---- */
+
+        .auth-form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .auth-form-brand {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            font-size: .95rem;
+        }
+        .auth-form-brand .mark {
+            display: inline-grid;
+            width: 30px;
+            height: 30px;
+            place-items: center;
+            color: #fff;
+            background: var(--primary);
+            border-radius: 8px;
+            font-size: .64rem;
+        }
+
+        .auth-form-head {
+            margin-bottom: 24px;
+        }
+        .auth-form-head h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            margin-bottom: 4px;
+        }
+        .auth-form-head p {
+            color: var(--text-soft);
+            font-size: .9rem;
+        }
+
+        /* ---- Messages ---- */
+
+        .alert-msg {
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 16px;
+            font-size: .88rem;
+            background: var(--info-bg);
+            border: 1px solid var(--info-border);
+            color: var(--info-text);
+        }
+        .alert-error-box {
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 16px;
+            font-size: .88rem;
+            background: var(--danger-bg);
+            border: 1px solid rgba(180, 74, 61, .25);
+            color: var(--danger);
+        }
+
+        /* ---- Form fields ---- */
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text);
+            font-weight: 600;
+            font-size: .85rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: .95rem;
+            font-family: inherit;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(61, 107, 94, .14);
+        }
+        .form-control::placeholder {
+            color: var(--text-soft);
+            opacity: .7;
+        }
+
+        .field-error {
+            margin-top: 6px;
+            color: var(--danger);
+            font-size: .8rem;
+            line-height: 1.4;
+        }
+
+        .form-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 4px 0 20px;
+        }
+
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-soft);
+            font-size: .88rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin: 0;
+        }
+        .remember input[type="checkbox"] {
+            accent-color: var(--primary);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .form-options a {
+            color: var(--primary);
+            font-size: .88rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .form-options a:hover { text-decoration: underline; }
+
+        .btn-submit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 13px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: .95rem;
+            font-family: inherit;
+            cursor: pointer;
+            border: 0;
+            background: var(--primary);
+            color: #fff;
+            transition: background .15s ease, transform .15s ease;
+        }
+        .btn-submit:hover { background: var(--primary-dark); }
+        .btn-submit:active { transform: translateY(1px); }
+
+        /* ---- Footer link ---- */
+
+        .auth-form-foot {
+            margin-top: 22px;
+            text-align: center;
+            font-size: .88rem;
+            color: var(--text-soft);
+        }
+        .auth-form-foot a {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .auth-form-foot a:hover { text-decoration: underline; }
+
+        /* ---- Responsive ---- */
+
+        @media (max-width: 900px) {
+            .auth-grid { grid-template-columns: 1fr; }
+            .auth-panel { display: none; }
+            .auth-form-brand { display: inline-flex; }
+            .auth-form-card { padding: 32px; }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 16px; }
+            .auth-form-card { padding: 24px; }
+            .form-options {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-[#fbfbfd] font-sans text-slate-900 antialiased">
-    <div class="flex min-h-screen items-center justify-center px-4 py-12">
-        <div class="w-full max-w-md">
-            <!-- Back to Home -->
-            <div class="mb-6 text-center">
-                <a href="{% url 'landing' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-slate-600 transition-colors">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                    Back to Home
-                </a>
-            </div>
+<body>
+    <div class="auth-shell">
+        <a class="auth-back" href="{% url 'landing' %}" aria-label="Back to home">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Home
+        </a>
 
-            <!-- Card -->
-            <div class="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
-                <!-- Logo -->
-                <div class="mb-8 text-center">
-<<<<<<< HEAD
-=======
+        <div class="auth-grid">
+            <!-- Brand panel -->
+            <aside class="auth-panel" aria-hidden="true">
+                <div>
+                    <div class="auth-panel-content">
+                        <h1>
+                            Welcome<br>
+                            <span class="serif">back.</span>
+                        </h1>
+                        <p class="auth-panel-lead">
+                            Pick up where you left off — rent, repairs, and reporting, all in one quiet place.
+                        </p>
 
-                    <h1 class="font-display text-2xl font-extrabold text-slate-950">Welcome back</h1>
->>>>>>> 10a2c74 (Remove obsolete test files and utility scripts)
-                    <p class="mt-1.5 text-sm text-slate-500">Sign in to your Property Empire account</p>
+                        <ul class="benefits">
+                            <li>Your rent roll, tenants, and leases in one view</li>
+                            <li>Work orders tracked from report to completion</li>
+                            <li>Owner and tenant portals stay in sync</li>
+                            <li>Monthly statements ready when you need them</li>
+                        </ul>
+                    </div>
                 </div>
 
-                <!-- Messages -->
+                <p class="auth-panel-trust">
+                    Trusted by 2,000+ property managers and landlords.
+                </p>
+            </aside>
+
+            <!-- Form card -->
+            <section class="auth-form-card" aria-labelledby="login-title">
+                <div class="auth-form-brand">
+                    <span>PropertyEmpire</span>
+                </div>
+
+                <div class="auth-form-head">
+                    <h2 id="login-title">Sign in to your account</h2>
+                    <p>Pick up where you left off.</p>
+                </div>
+
                 {% if messages %}
                     {% for message in messages %}
-                        <div class="mb-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                            {{ message }}
-                        </div>
+                        <div class="alert-msg">{{ message }}</div>
                     {% endfor %}
                 {% endif %}
 
                 {% if form.non_field_errors %}
-                    <div class="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                    <div class="alert-error-box">
                         {% for error in form.non_field_errors %}{{ error }}{% endfor %}
                     </div>
                 {% endif %}
 
-                <!-- Form -->
-                <form method="post" action="{% url 'login' %}" class="space-y-5">
+                <form method="post" action="{% url 'login' %}">
                     {% csrf_token %}
 
-                    <div>
-                        <label for="id_username" class="mb-1.5 block text-sm font-semibold text-slate-700">Username</label>
-                        <input type="text" name="username" id="id_username" placeholder="Enter your username" required autofocus
-                               class="block w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100 placeholder:text-slate-400">
-                        {% if form.username.errors %}
-                            <ul class="mt-1.5 space-y-0.5">
-                                {% for error in form.username.errors %}<li class="text-xs text-red-500">{{ error }}</li>{% endfor %}
-                            </ul>
-                        {% endif %}
+                    <div class="form-group">
+                        <label for="id_username" class="form-label">Username</label>
+                        <input type="text" name="username" id="id_username" placeholder="Enter your username" required autofocus autocomplete="username" class="form-control">
+                        {% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
 
-                    <div>
-                        <label for="id_password" class="mb-1.5 block text-sm font-semibold text-slate-700">Password</label>
-                        <input type="password" name="password" id="id_password" placeholder="Enter your password" required
-                               class="block w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100 placeholder:text-slate-400">
-                        {% if form.password.errors %}
-                            <ul class="mt-1.5 space-y-0.5">
-                                {% for error in form.password.errors %}<li class="text-xs text-red-500">{{ error }}</li>{% endfor %}
-                            </ul>
-                        {% endif %}
+                    <div class="form-group">
+                        <label for="id_password" class="form-label">Password</label>
+                        <input type="password" name="password" id="id_password" placeholder="Enter your password" required autocomplete="current-password" class="form-control">
+                        {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
 
-                    <div class="flex items-center justify-between">
-                        <label class="flex items-center gap-2 text-sm text-slate-500 cursor-pointer">
-                            <input type="checkbox" name="remember" class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-300">
+                    <div class="form-options">
+                        <label class="remember">
+                            <input type="checkbox" name="remember">
                             Remember me
                         </label>
-                        <a href="{% url 'sms_password_reset' %}" class="text-sm font-semibold text-slate-700 underline-offset-2 hover:underline">Forgot password?</a>
+                        <a href="{% url 'sms_password_reset' %}">Forgot password?</a>
                     </div>
 
                     <input type="hidden" name="next" value="{{ next }}">
 
-                    <button type="submit" class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-slate-950/20 transition hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98]">
-                        Sign In
-                    </button>
+                    <button type="submit" class="btn-submit">Sign In</button>
                 </form>
 
-                <div class="relative my-7">
-                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-                    <div class="relative flex justify-center"><span class="bg-white px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">or</span></div>
-                </div>
-
-                <p class="text-center text-sm text-slate-500">
+                <p class="auth-form-foot">
                     Don't have an account?
-                    <a href="{% url 'register' %}" class="font-semibold text-slate-700 underline-offset-2 hover:underline">Create one</a>
+                    <a href="{% url 'register' %}">Create one</a>
                 </p>
-            </div>
+            </section>
         </div>
     </div>
 </body>

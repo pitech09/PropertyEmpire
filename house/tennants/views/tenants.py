@@ -20,6 +20,7 @@ from tennants.services.payment_requests import (
     notify_landlord_issue_report,
     notify_landlord_payment_request,
 )
+from tennants.services.payment_attempts import create_payment_attempt
 
 @login_required
 def tenant_dashboard(request):
@@ -87,6 +88,7 @@ def initiate_payment(request, charge_id):
     if request.method == "POST":
         amount = request.POST.get("amount")
         payment_method = request.POST.get('payment_method')
+        payment_provider = request.POST.get('payment_provider', 'manual')
         reference = request.POST.get('reference')
 
         if not amount or not payment_method:
@@ -100,6 +102,11 @@ def initiate_payment(request, charge_id):
         valid_methods = {value for value, _label in PaymentRequest.PAYMENT_METHODS}
         if payment_method not in valid_methods:
             messages.error(request, "Select a valid payment method.")
+            return redirect("initiate_payment", charge_id=charge.id)
+
+        valid_providers = {value for value, _label in PaymentRequest.PAYMENT_PROVIDERS}
+        if payment_provider not in valid_providers:
+            messages.error(request, "Select a valid payment provider.")
             return redirect("initiate_payment", charge_id=charge.id)
 
         try:
@@ -121,9 +128,11 @@ def initiate_payment(request, charge_id):
             rent_charge=charge,
             amount=amount,
             payment_method=payment_method,
+            payment_provider=payment_provider,
             payment_reference=reference,
             status='pending'
         )
+        create_payment_attempt(payment_request)
         transaction.on_commit(lambda: notify_landlord_payment_request(payment_request))
         
         messages.success(request, "Payment request submitted successfully. Waiting for landlord approval.")
@@ -141,11 +150,18 @@ def report_issue(request):
     if request.method == "POST":
         title = request.POST.get("title")
         description = request.POST.get("description")
+        category = request.POST.get("category", "other")
+        priority = request.POST.get("priority", "normal")
+        is_emergency = request.POST.get("is_emergency") == "on"
 
         issue = Issue.objects.create(
             tenant=tenant,
             title=title,
-            description=description
+            description=description,
+            category=category,
+            priority="emergency" if is_emergency else priority,
+            is_emergency=is_emergency,
+            photo=request.FILES.get("photo"),
         )
         transaction.on_commit(lambda: notify_landlord_issue_report(issue))
 

@@ -30,16 +30,16 @@ from tennants.views.api import (
                     RegisterAdminView, admin_login, user_login)
 from tennants.views.auth import AdminLogoutView, login_view, RegisterUserView, AdminLogoutView
 from tennants.views.management import (
-    manager_dashboard, management_assignments, invite_manager,
-    respond_to_invitation, revoke_assignment,
+    manager_dashboard, management_assignments, invite_manager, invite_staff,
+    assign_worker, respond_to_invitation, revoke_assignment, revoke_worker_assignment,
 )
 from tennants.views.leases import (
     lease_list, lease_create, lease_detail, lease_issue, lease_pdf,
     tenant_leases, tenant_review_lease, lease_template_create,
-    property_rule_create,
+    property_rule_create, lease_checklist_update, lease_renew,
 )
 from tennants.views.investment import (
-    investment_dashboard, valuation_create, export_investment_csv,
+    investment_dashboard, valuation_create, automated_valuation_create, export_investment_csv,
     export_investment_xlsx, export_investment_pdf,
 )
 from tennants.views.marketplace import (
@@ -49,6 +49,11 @@ from tennants.views.marketplace import (
 )
 from tennants.views.insights import institutional_dashboard, institutional_report_csv
 from tennants.views.subscriptions import subscription_dashboard, subscription_request_change, subscription_record_usage
+from tennants.views.leasing import (
+    rental_application_create, showing_request_create,
+    rental_application_list, rental_application_review,
+    rental_application_convert, showing_request_review, showing_request_list,
+)
 
 # urlpatterns = [
 #     path('tennants/', TenantListView.as_view(), name = 'tennant-list'),
@@ -76,17 +81,23 @@ urlpatterns = [
     path('manager/dashboard/', manager_dashboard, name='manager_dashboard'),
     path('management/assignments/', management_assignments, name='management_assignments'),
     path('management/buildings/<int:building_pk>/invite/', invite_manager, name='invite_manager'),
+    path('management/buildings/<int:building_pk>/invite-staff/', invite_staff, name='invite_staff'),
+    path('management/buildings/<int:building_pk>/assign-worker/', assign_worker, name='assign_worker'),
     path('management/invitations/<uuid:token>/<str:response>/', respond_to_invitation, name='respond_to_invitation'),
     path('management/assignments/<int:assignment_pk>/revoke/', revoke_assignment, name='revoke_assignment'),
+    path('management/worker-assignments/<int:assignment_pk>/revoke/', revoke_worker_assignment, name='revoke_worker_assignment'),
     path('leases/', lease_list, name='lease_list'),
     path('leases/add/', lease_create, name='lease_create'),
     path('leases/<int:pk>/', lease_detail, name='lease_detail'),
     path('leases/<int:pk>/issue/', lease_issue, name='lease_issue'),
+    path('leases/<int:pk>/renew/', lease_renew, name='lease_renew'),
+    path('leases/checklist/<int:item_pk>/', lease_checklist_update, name='lease_checklist_update'),
     path('leases/versions/<int:version_pk>/download/', lease_pdf, name='lease_pdf'),
     path('lease-templates/add/', lease_template_create, name='lease_template_create'),
     path('buildings/<int:building_pk>/rules/add/', property_rule_create, name='property_rule_create'),
     path('investment/', investment_dashboard, name='investment_dashboard'),
     path('investment/buildings/<int:building_pk>/valuation/', valuation_create, name='valuation_create'),
+    path('investment/buildings/<int:building_pk>/automated-valuation/', automated_valuation_create, name='automated_valuation_create'),
     path('investment/export.csv', export_investment_csv, name='export_investment_csv'),
     path('investment/export.xlsx', export_investment_xlsx, name='export_investment_xlsx'),
     path('investment/export.pdf', export_investment_pdf, name='export_investment_pdf'),
@@ -104,6 +115,13 @@ urlpatterns = [
     path('subscriptions/', subscription_dashboard, name='subscription_dashboard'),
     path('subscriptions/request-change/', subscription_request_change, name='subscription_request_change'),
     path('subscriptions/record-usage/', subscription_record_usage, name='subscription_record_usage'),
+    path('properties/<int:house_pk>/apply/', rental_application_create, name='rental_application_create'),
+    path('properties/<int:house_pk>/showing/', showing_request_create, name='showing_request_create'),
+    path('applications/', rental_application_list, name='rental_application_list'),
+    path('applications/<int:pk>/', rental_application_review, name='rental_application_review'),
+    path('applications/<int:pk>/convert/', rental_application_convert, name='rental_application_convert'),
+    path('showings/', showing_request_list, name='showing_request_list'),
+    path('showings/<int:pk>/review/', showing_request_review, name='showing_request_review'),
 
     # Reports
     path('reports/', reports, name='reports'),
@@ -190,7 +208,7 @@ urlpatterns += [
 # Worker portal URLs
 from tennants.views.workers import (
     worker_register, worker_dashboard, worker_place_bid,
-    worker_my_bids, worker_withdraw_bid, worker_profile
+    worker_my_bids, worker_withdraw_bid, worker_submit_completion, worker_profile
 )
 
 urlpatterns += [
@@ -199,6 +217,7 @@ urlpatterns += [
     path("workers/issues/<int:issue_id>/bid/", worker_place_bid, name="worker_place_bid"),
     path("workers/bids/", worker_my_bids, name="worker_my_bids"),
     path("workers/bids/<int:bid_id>/withdraw/", worker_withdraw_bid, name="worker_withdraw_bid"),
+    path("workers/work-orders/<int:work_order_id>/completion/", worker_submit_completion, name="worker_submit_completion"),
     path("workers/profile/", worker_profile, name="worker_profile"),
 ]
 

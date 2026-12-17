@@ -3,10 +3,13 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import FileResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from tennants.forms import LeaseForm, LeaseReviewForm, LeaseTemplateForm, PropertyRuleForm
-from tennants.models import Lease, LeaseAcknowledgement, LeaseTemplate, LeaseVersion, PropertyRule, Tenant
+from tennants.models import Lease, LeaseAcknowledgement, LeaseChecklistItem, LeaseTemplate, LeaseVersion, PropertyRule, Tenant
+from tennants.services.leasing import request_lease_renewal
 from tennants.services.leases import acknowledge_lease, issue_lease
 from tennants.services.property_access import accessible_buildings, can_access_building
 
@@ -64,6 +67,8 @@ def lease_detail(request, pk):
         ).select_related("lease_version").order_by("-lease_version__version_number").first(),
         "is_owner": is_owner,
         "review_form": LeaseReviewForm(),
+        "checklist_items": lease.checklist_items.all(),
+        "renewals": lease.renewals.select_related("requested_by", "reviewed_by"),
     })
 
 
@@ -134,3 +139,36 @@ def property_rule_create(request, building_pk):
         rule.save()
         return redirect("building_detail", pk=building.pk)
     return render(request, "leases/property_rule_form.html", {"form": form, "building": building})
+
+
+@login_required
+@require_POST
+def lease_checklist_update(request, item_pk):
+    item = get_object_or_404(LeaseChecklistItem.objects.select_related("lease", "lease__house__flat_building"), pk=item_pk)
+    is_owner = can_access_building(request.user, item.lease.house.flat_building, "leases")
+    is_tenant = item.lease.tenant.user_id == request.user.id
+    if not is_owner and not is_tenant:
+        return HttpResponseForbidden("You are not authorised to update this checklist.")
+    item.status = "completed" if request.POST.get("status") == "completed" else "pending"
+    item.notes = request.POST.get("notes", "").strip()[:2000]
+    item.completed_by = request.user if item.status == "completed" else None
+    item.completed_at = timezone.now() if item.status == "completed" else None
+    item.save(update_fields=["status", "notes", "completed_by", "completed_at"])
+    return redirect("lease_detail", pk=item.lease_id)
+
+
+@login_required
+@require_POST
+def lease_renew(request, pk):
+    lease = get_object_or_404(Lease.objects.select_related("house__flat_building"), pk=pk)
+    if not can_access_building(request.user, lease.house.flat_building, "leases") and lease.tenant.user_id != request.user.id:
+        return HttpResponseForbidden("You are not authorised to request this renewal.")
+    try:
+        months = int(request.POST.get("months", "12"))
+        rent = request.POST.get("rent") or None
+        renewal = request_lease_renewal(lease, request.user, months=months, proposed_rent=rent, note=request.POST.get("note", ""))
+    except (TypeError, ValueError, ValidationError) as exc:
+        messages.error(request, str(exc))
+        return redirect("lease_detail", pk=pk)
+    messages.success(request, f"Renewal request {renewal.pk} submitted.")
+    return redirect("lease_detail", pk=pk)

@@ -73,7 +73,7 @@
                             {{ building.building_name }}
                         </a>
                     </td>
-                    <td>{{ building.address }}</td>
+                    <td>{{ building.address }}{% if building.locality or building.region or building.country %}<br><small class="text-muted">{{ building.locality }}{% if building.region %}, {{ building.region }}{% endif %}{% if building.country %}, {{ building.country }}{% endif %}</small>{% endif %}</td>
                     <td>{{ building.number_of_houses }}</td>
                     <td><span class="badge badge-success">{{ building.how_many_occupied }}</span></td>
                     <td><span class="badge badge-warning">{{ building.vacant_houses }}</span></td>

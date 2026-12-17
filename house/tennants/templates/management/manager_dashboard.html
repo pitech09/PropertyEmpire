@@ -24,7 +24,7 @@
     {% if buildings %}
     <div class="table-container"><table><thead><tr><th>Building</th><th>Address</th><th>Units</th><th>Occupied</th><th>Access</th><th></th></tr></thead>
     <tbody>{% for building in buildings %}<tr>
-        <td>{{ building.building_name }}</td><td>{{ building.address }}</td><td>{{ building.houses.count }}</td>
+        <td>{{ building.building_name }}</td><td>{{ building.address }}{% if building.locality or building.region or building.country %}<br><small class="text-muted">{{ building.locality }}{% if building.region %}, {{ building.region }}{% endif %}{% if building.country %}, {{ building.country }}{% endif %}</small>{% endif %}</td><td>{{ building.houses.count }}</td>
         <td>{{ building.how_many_occupied }}</td>
         <td>{% if building.user_id == request.user.id %}Owner{% else %}Assigned manager{% endif %}</td>
         <td><a href="{% url 'building_detail' building.pk %}" class="btn btn-secondary btn-sm">Open</a></td>

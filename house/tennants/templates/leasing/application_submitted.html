@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Application submitted{% endblock %}
+{% block content %}
+<div style="max-width: 720px; margin: 2rem auto;">
+    <div class="card" style="text-align: center;">
+        <div class="stat-card-icon success" style="margin: 0 auto 1rem;">✓</div>
+        <h1 class="page-title">Application submitted</h1>
+        <p style="color: var(--text-secondary);">Your application for {{ house.flat_building.building_name }} · House {{ house.house_number }} has been sent to the property team.</p>
+        <div class="card" style="margin: 1.5rem 0; background: var(--dark-card-hover); text-align: left;">
+            <p style="margin: 0 0 .5rem; color: var(--text-secondary);">Application reference</p>
+            <strong style="font-size: 1.25rem; color: var(--primary);">{{ application.reference }}</strong>
+        </div>
+        <div style="margin: 0 auto 1.5rem; max-width: 520px; color: var(--text-secondary); text-align: left;">
+            <strong style="color: var(--text);">What happens next</strong>
+            <ol style="margin: .75rem 0 0; padding-left: 1.25rem;">
+                <li>The landlord reviews your application.</li>
+                <li>The landlord confirms a showing or contacts you for more information.</li>
+                <li>If approved, a tenant account and draft lease are created for move-in.</li>
+            </ol>
+        </div>
+        <a class="btn btn-primary" href="{% url 'public_house_detail' house.pk %}">Back to property</a>
+        <a class="btn btn-secondary" href="{% url 'landing' %}" style="margin-left: .5rem;">Browse other homes</a>
+    </div>
+</div>
+{% endblock %}

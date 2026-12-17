@@ -4,7 +4,8 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
 
-from tennants.models import Payment, PaymentRequest
+from tennants.models import Payment, PaymentAttempt, PaymentRequest
+from tennants.services.payment_attempts import settle_payment_attempt
 
 from tennants.services.sms import TwilioNotificationService
 
@@ -187,14 +188,20 @@ def approve_payment_request(payment_request, user=None):
         if locked_request.status != "pending":
             return False
 
-        Payment.objects.get_or_create(
-            user=user,
-            tenant=locked_request.tenant,
-            rent_charge=locked_request.rent_charge,
-            amount=locked_request.amount,
-            payment_method=locked_request.payment_method,
-            payment_reference=locked_request.payment_reference,
-        )
+        attempt = PaymentAttempt.objects.filter(payment_request=locked_request).first()
+        if attempt is not None:
+            payment = settle_payment_attempt(attempt, user=user)
+            if payment is None:
+                return False
+        else:
+            Payment.objects.get_or_create(
+                user=user,
+                tenant=locked_request.tenant,
+                rent_charge=locked_request.rent_charge,
+                amount=locked_request.amount,
+                payment_method=locked_request.payment_method,
+                payment_reference=locked_request.payment_reference,
+            )
 
         locked_request.status = "approved"
         locked_request.save(update_fields=["status"])

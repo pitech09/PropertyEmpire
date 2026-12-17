@@ -1,14 +1,26 @@
 from django import forms
 from .models import (House, HouseImage, Payment, Tenant, FlatBuilding, LandlordProfile,
                      RentCharge, PaymentRequest, Worker, Expense, MaintenanceBid,
-                     PropertyManagerInvitation, Lease, LeaseTemplate, PropertyRule,
-                     PropertyValuation, MarketplaceListing, InvestmentEnquiry)
+                     PropertyManagerInvitation, PropertyManagerAssignment, PropertyWorkerAssignment, Lease, LeaseTemplate, PropertyRule,
+                     PropertyValuation, MarketplaceListing, InvestmentEnquiry, MaintenanceWorkOrder,
+                     RentalApplication, ShowingRequest)
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from phonenumber_field.formfields import PhoneNumberField
+from django.utils import timezone
 
 
 class RegistrationForm(UserCreationForm):
+    account_type = forms.ChoiceField(
+        label="Account type",
+        choices=(
+            ("owner", "Landlord"),
+            ("manager", "Property manager"),
+            ("staff", "Property staff"),
+        ),
+        widget=forms.Select(attrs={"class": "form-control"}),
+        help_text="Tenant accounts are created by a landlord or property manager after approval.",
+    )
     first_name = forms.CharField(required=True, max_length=30)
     last_name = forms.CharField(required=True, max_length=30)
     email = forms.EmailField(required=True)
@@ -91,6 +103,48 @@ class PaymentInitForm(forms.ModelForm):
         fields ='__all__'
 
 
+class RentalApplicationForm(forms.ModelForm):
+    id_number = forms.CharField(
+        required=True,
+        max_length=10,
+        label="National ID number",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "Enter your ID number"}),
+    )
+    income_amount = forms.DecimalField(
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
+    )
+
+    class Meta:
+        model = RentalApplication
+        fields = ["full_name", "email", "phone", "id_number", "income_amount", "occupants", "desired_move_in_date", "lease_term_months", "message"]
+        widgets = {
+            "occupants": forms.NumberInput(attrs={"min": "1", "max": "20"}),
+            "desired_move_in_date": forms.DateInput(attrs={"type": "date"}),
+            "lease_term_months": forms.NumberInput(attrs={"min": "1", "max": "60"}),
+            "message": forms.Textarea(attrs={"rows": 4}),
+        }
+
+
+class ShowingRequestForm(forms.ModelForm):
+    class Meta:
+        model = ShowingRequest
+        fields = ["full_name", "email", "phone", "requested_for", "notes"]
+        widgets = {
+            "requested_for": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def clean_requested_for(self):
+        requested_for = self.cleaned_data["requested_for"]
+        if timezone.is_naive(requested_for):
+            requested_for = timezone.make_aware(requested_for)
+        if requested_for <= timezone.now():
+            raise forms.ValidationError("Choose a future date and time for the showing.")
+        return requested_for
+
+
 # ------------------------------
 # Worker Registration Form
 # ------------------------------
@@ -99,6 +153,9 @@ class WorkerRegistrationForm(UserCreationForm):
     email = forms.EmailField(required=True)
     phone = PhoneNumberField(required=True)
     id_number = forms.CharField(max_length=20, required=False)
+    country = forms.CharField(max_length=80, required=False)
+    region = forms.CharField(max_length=100, required=False, label="State / province / district")
+    locality = forms.CharField(max_length=100, required=False, label="City / town / locality")
     skills = forms.CharField(
         max_length=255, required=True,
         help_text="Comma-separated skills e.g. plumbing, electrical, carpentry",
@@ -111,7 +168,7 @@ class WorkerRegistrationForm(UserCreationForm):
 
     class Meta:
         model = User
-        fields = ["username", "full_name", "email", "phone", "id_number", "skills", "bio", "password1", "password2"]
+        fields = ["username", "full_name", "email", "phone", "id_number", "country", "region", "locality", "skills", "bio", "password1", "password2"]
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -124,6 +181,9 @@ class WorkerRegistrationForm(UserCreationForm):
                 email=self.cleaned_data["email"],
                 phone=self.cleaned_data["phone"],
                 id_number=self.cleaned_data.get("id_number", ""),
+                country=self.cleaned_data.get("country", ""),
+                region=self.cleaned_data.get("region", ""),
+                locality=self.cleaned_data.get("locality", ""),
                 skills=self.cleaned_data["skills"],
                 bio=self.cleaned_data.get("bio", ""),
                 is_approved=False,
@@ -137,7 +197,7 @@ class WorkerRegistrationForm(UserCreationForm):
 class WorkerProfileForm(forms.ModelForm):
     class Meta:
         model = Worker
-        fields = ["full_name", "phone", "id_number", "skills", "bio"]
+        fields = ["full_name", "phone", "id_number", "country", "region", "locality", "skills", "bio"]
         widgets = {
             "skills": forms.TextInput(attrs={"placeholder": "e.g. painting, electrical, plumbing"}),
             "bio": forms.Textarea(attrs={"rows": 3}),
@@ -169,6 +229,32 @@ class MaintenanceBidForm(forms.ModelForm):
                 "placeholder": "Describe your approach, materials needed, and any clarifications for the landlord.",
             }),
         }
+
+
+class MaintenanceCompletionForm(forms.ModelForm):
+    class Meta:
+        model = MaintenanceWorkOrder
+        fields = ["completion_notes", "completion_proof"]
+        widgets = {
+            "completion_notes": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 5,
+                "placeholder": "Explain what was completed, materials used, and anything the landlord should know.",
+            }),
+            "completion_proof": forms.ClearableFileInput(attrs={
+                "class": "form-control",
+                "accept": "image/*,.pdf",
+            }),
+        }
+        help_texts = {
+            "completion_proof": "Upload a completion photo or PDF receipt/report (max 10MB).",
+        }
+
+    def clean_completion_proof(self):
+        proof = self.cleaned_data.get("completion_proof")
+        if proof and proof.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("Completion proof must be 10MB or smaller.")
+        return proof
 
 
 # ------------------------------
@@ -261,6 +347,40 @@ class ManagerInvitationForm(forms.Form):
             building=self.building, invited_email__iexact=email, status="pending"
         ).exists():
             raise forms.ValidationError("An invitation is already pending for this manager.")
+        return email
+
+
+class StaffInvitationForm(ManagerInvitationForm):
+    manager_email = forms.EmailField(label="Registered staff email")
+
+    def clean_manager_email(self):
+        email = super().clean_manager_email()
+        if self.building and PropertyManagerAssignment.objects.filter(
+            building=self.building,
+            manager__email__iexact=email,
+            assignment_type="staff",
+            status__in=("pending", "accepted"),
+        ).exists():
+            raise forms.ValidationError("This staff member is already assigned to the property.")
+        return email
+
+
+class WorkerAssignmentForm(forms.Form):
+    worker_email = forms.EmailField(label="Registered worker email")
+
+    def __init__(self, *args, building=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.building = building
+
+    def clean_worker_email(self):
+        email = self.cleaned_data["worker_email"].lower().strip()
+        worker = Worker.objects.filter(email__iexact=email, is_active=True).first()
+        if worker is None:
+            raise forms.ValidationError("The worker must register first and have an active profile.")
+        if self.building and PropertyWorkerAssignment.objects.filter(
+            building=self.building, worker=worker, status="active"
+        ).exists():
+            raise forms.ValidationError("This worker is already assigned to the property.")
         return email
 
 

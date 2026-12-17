@@ -1,663 +1,593 @@
-
+{% extends "base.html" %}
 {% load static %}
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>PropertyEmpire · Property management and investment</title>
-    <meta name="description" content="Manage properties, tenants, leases, maintenance, rental income, and investment performance with PropertyEmpire.">
-
-    <link rel="manifest" href="{% url 'manifest_webmanifest' %}">
-
-    <style>
-        :root {
-            --blue: #1877f2;
-            --blue-dark: #125ec4;
-            --green: #176b39;
-            --ink: #172033;
-            --muted: #667085;
-            --line: #dfe5ee;
-            --bg: #f4f7fb;
-            --card: #fff;
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            background: linear-gradient(180deg, #edf5ff 0, #f4f7fb 360px);
-            color: var(--ink);
-            font-family: Inter, system-ui, sans-serif;
-            line-height: 1.5;
-        }
-
-        a { color: inherit; }
-
-        .header {
-            background: rgba(255,255,255,.92);
-            border-bottom: 1px solid var(--line);
-        }
-
-        .header-inner, .page {
-            width: min(1080px, 100%);
-            margin: auto;
-        }
-
-        .header-inner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            padding: 14px 18px;
-        }
-
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            color: var(--blue);
-            font-size: 1.2rem;
-            font-weight: 800;
-            text-decoration: none;
-            letter-spacing: -.03em;
-        }
-
-        .brand img {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            object-fit: cover;
-            box-shadow: 0 4px 10px rgba(24,119,242,.18);
-        }
-
-        .nav {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            font-size: .88rem;
-        }
-
-        .nav a { text-decoration: none; }
-        .nav .start { color: var(--blue); font-weight: 750; }
-
-        .page { padding: 34px 18px 60px; }
-
-        .hero {
-            position: relative;
-            overflow: hidden;
-            padding: 42px 24px 34px;
-            border: 1px solid #d6e5fa;
-            border-radius: 22px;
-            background: linear-gradient(135deg,#fff 5%,#eaf3ff);
-            box-shadow: 0 14px 32px rgba(32,88,160,.1);
-            text-align: center;
-        }
-
-        .hero:after {
-            position: absolute;
-            width: 190px;
-            height: 190px;
-            right: -75px;
-            top: -95px;
-            border: 25px solid rgba(24,119,242,.08);
-            border-radius: 50%;
-            content: "";
-        }
-
-        .hero > * { position: relative; z-index: 1; }
-
-        .kicker {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-            color: var(--blue);
-            font-size: .75rem;
-            font-weight: 800;
-            letter-spacing: .1em;
-            text-transform: uppercase;
-        }
-
-        .kicker:before {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #42b72a;
-            box-shadow: 0 0 0 5px rgba(66,183,42,.13);
-            content: "";
-        }
-
-        h1 {
-            margin: 0 0 8px;
-            font-size: clamp(1.9rem,5vw,2.8rem);
-            letter-spacing: -.05em;
-        }
-
-        .hero p {
-            max-width: 570px;
-            margin: 0 auto;
-            color: var(--muted);
-        }
-
-        .search {
-            display: flex;
-            width: min(700px,100%);
-            margin: 23px auto 0;
-            padding: 5px;
-            border: 1px solid #c8d8ee;
-            border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 6px 18px rgba(16,24,40,.09);
-        }
-
-        .search input {
-            min-width: 0;
-            flex: 1;
-            border: 0;
-            outline: 0;
-            padding: 11px 12px;
-            color: var(--ink);
-            background: transparent;
-            font: inherit;
-        }
-
-        .search button {
-            border: 0;
-            border-radius: 8px;
-            padding: 10px 17px;
-            background: var(--blue);
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 750;
-        }
-
-        .search button:hover { background: var(--blue-dark); }
-
-        .hint {
-            margin: 10px 0 0 !important;
-            color: var(--muted);
-            font-size: .8rem;
-        }
-
-        .results { margin-top: 36px; }
-
-        .results-head { margin-bottom: 15px; }
-
-        .results-head h2 {
-            margin: 0 0 3px;
-            font-size: 1.35rem;
-        }
-
-        .results-head p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .88rem;
-        }
-
-        .results-grid {
-            display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
-            gap: 16px;
-        }
-
-        .property {
-            overflow: hidden;
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            background: var(--card);
-            box-shadow: 0 5px 16px rgba(16,24,40,.05);
-            transition: transform .2s, box-shadow .2s;
-        }
-
-        .property:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px rgba(16,24,40,.1);
-        }
-
-        .property-photo {
-            height: 145px;
-            background: linear-gradient(135deg,#dceaff,#f0f5fb);
-        }
-
-        .property-photo img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .no-photo {
-            display: grid;
-            height: 100%;
-            place-items: center;
-            color: #6d8db7;
-            font-size: .78rem;
-            font-weight: 750;
-            letter-spacing: .06em;
-            text-transform: uppercase;
-        }
-
-        .property-body { padding: 17px; }
-
-        .property h3 {
-            margin: 0 0 5px;
-            font-size: 1.05rem;
-        }
-
-        .property p {
-            margin: 4px 0;
-            color: var(--muted);
-            font-size: .88rem;
-        }
-
-        .property-stats {
-            display: grid;
-            grid-template-columns: repeat(3,1fr);
-            gap: 7px;
-            margin: 14px 0;
-        }
-
-        .property-stat {
-            padding: 9px 7px;
-            border-radius: 9px;
-            background: #f6f9fd;
-            text-align: center;
-        }
-
-        .property-stat strong {
-            display: block;
-            font-size: 1.05rem;
-        }
-
-        .property-stat span {
-            color: var(--muted);
-            font-size: .7rem;
-        }
-
-        .meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 9px;
-            margin: 15px 0;
-        }
-
-        .status {
-            border-radius: 999px;
-            padding: 4px 9px;
-            font-size: .74rem;
-            font-weight: 750;
-        }
-
-        .available { background: #e5f6eb; color: var(--green); }
-        .occupied { background: #fde8e8; color: #8a2f2f; }
-
-        .details {
-            color: var(--blue);
-            font-size: .83rem;
-            font-weight: 750;
-            text-decoration: none;
-        }
-
-        .contact {
-            border-top: 1px solid var(--line);
-            padding-top: 13px;
-        }
-
-        .contact p {
-            margin: 0 0 9px;
-            font-size: .82rem;
-        }
-
-        .contact-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .details-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            min-height: 42px;
-            margin-top: 4px;
-            border-radius: 9px;
-            background: var(--blue);
-            color: #fff;
-            font-size: .86rem;
-            font-weight: 750;
-            text-decoration: none;
-        }
-
-        .contact-button {
-            display: inline-flex;
-            align-items: center;
-            min-height: 40px;
-            padding: 8px 12px;
-            border-radius: 999px;
-            font-size: .81rem;
-            font-weight: 750;
-            text-decoration: none;
-        }
-
-        .call { color: var(--blue); background: #eaf2ff; }
-        .whatsapp { color: var(--green); background: #e5f6eb; }
-
-        .empty {
-            margin-top: 28px;
-            padding: 22px;
-            border: 1px dashed var(--line);
-            border-radius: 12px;
-            background: #fff;
-            color: var(--muted);
-            text-align: center;
-        }
-
-        .how-it-works {
-            margin: 34px auto 0;
-            padding: 24px;
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            background: rgba(255,255,255,.8);
-        }
-
-        .how-heading { margin-bottom: 17px; }
-
-        .how-heading h2 {
-            margin: 0 0 4px;
-            font-size: 1.35rem;
-        }
-
-        .how-heading p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .88rem;
-        }
-
-        .steps {
-            display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
-            gap: 12px;
-        }
-
-        .step {
-            padding: 15px;
-            border-radius: 12px;
-            background: #f8fbff;
-            border: 1px solid #e4edf9;
-        }
-
-        .step-number {
-            display: grid;
-            width: 28px;
-            height: 28px;
-            place-items: center;
-            margin-bottom: 10px;
-            border-radius: 50%;
-            background: #eaf2ff;
-            color: var(--blue);
-            font-size: .8rem;
-            font-weight: 800;
-        }
-
-        .step h3 {
-            margin: 0 0 4px;
-            font-size: .92rem;
-        }
-
-        .step p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .82rem;
-        }
-
-        .fee-note {
-            margin-top: 14px;
-            padding: 12px 14px;
-            border-radius: 10px;
-            background: #fff8e6;
-            color: #765a16;
-            font-size: .82rem;
-        }
-
-        .platform-overview {
-            display: grid;
-            grid-template-columns: 1.15fr .85fr;
-            gap: 16px;
-            margin-top: 22px;
-        }
-
-        .overview-card, .role-card, .module-card {
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            background: #fff;
-            box-shadow: 0 5px 16px rgba(16,24,40,.05);
-        }
-
-        .overview-card { padding: 25px; }
-
-        .overview-card h2 {
-            margin: 0 0 8px;
-            font-size: 1.55rem;
-            letter-spacing: -.03em;
-        }
-
-        .overview-card p {
-            margin: 0;
-            color: var(--muted);
-        }
-
-        .overview-card .overview-link {
-            display: inline-flex;
-            margin-top: 18px;
-            color: var(--blue);
-            font-size: .88rem;
-            font-weight: 750;
-            text-decoration: none;
-        }
-
-        .platform-stats {
-            display: grid;
-            grid-template-columns: repeat(2,1fr);
-            gap: 10px;
-        }
-
-        .platform-stat {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            min-height: 110px;
-            padding: 16px;
-            border-radius: 14px;
-            background: #f7faff;
-            border: 1px solid #e5eefb;
-        }
-
-        .platform-stat strong {
-            color: var(--blue);
-            font-size: 1.05rem;
-        }
-
-        .platform-stat span {
-            margin-top: 4px;
-            color: var(--muted);
-            font-size: .78rem;
-        }
-
-        .ecosystem { margin-top: 34px; }
-
-        .section-heading { margin-bottom: 15px; }
-
-        .section-heading h2 {
-            margin: 0 0 4px;
-            font-size: 1.45rem;
-            letter-spacing: -.03em;
-        }
-
-        .section-heading p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .9rem;
-        }
-
-        .module-grid {
-            display: grid;
-            grid-template-columns: repeat(3,minmax(0,1fr));
-            gap: 12px;
-        }
-
-        .module-card { padding: 17px; }
-
-        .module-label {
-            display: inline-flex;
-            margin-bottom: 10px;
-            padding: 5px 9px;
-            border-radius: 999px;
-            background: #eaf2ff;
-            color: var(--blue);
-            font-size: .7rem;
-            font-weight: 800;
-            letter-spacing: .04em;
-            text-transform: uppercase;
-        }
-
-        .module-card h3 {
-            margin: 0 0 5px;
-            font-size: 1rem;
-        }
-
-        .module-card p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .83rem;
-        }
-
-        .roles {
-            display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
-            gap: 12px;
-            margin-top: 34px;
-        }
-
-        .role-card { padding: 17px; }
-
-        .role-card h3 {
-            margin: 0 0 5px;
-            font-size: .96rem;
-        }
-
-        .role-card p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .82rem;
-        }
-
-        .cta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            margin-top: 34px;
-            padding: 23px 25px;
-            border-radius: 16px;
-            background: linear-gradient(135deg,#173d7a,#1877f2);
-            color: #fff;
-        }
-
-        .cta h2 {
-            margin: 0 0 4px;
-            font-size: 1.35rem;
-        }
-
-        .cta p {
-            margin: 0;
-            color: #dbeaff;
-            font-size: .86rem;
-        }
-
-        .cta a {
-            flex: none;
-            padding: 11px 15px;
-            border-radius: 9px;
-            background: #fff;
-            color: var(--blue);
-            font-size: .85rem;
-            font-weight: 800;
-            text-decoration: none;
-        }
-
-        .sr-only {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0,0,0,0);
-            white-space: nowrap;
-            border: 0;
-        }
-
-        @media (max-width: 760px) {
-            .results-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-            .steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
-            .platform-overview { grid-template-columns: 1fr; }
-            .module-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-            .roles { grid-template-columns: repeat(2,minmax(0,1fr)); }
-            .cta {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-        }
-
-        @media (max-width: 540px) {
-            .header-inner { padding: 12px 14px; }
-            .page { padding: 24px 14px 42px; }
-            .hero {
-                padding: 31px 16px 24px;
-                border-radius: 17px;
-            }
-            .search {
-                flex-direction: column;
-                padding: 7px;
-            }
-            .search button { width: 100%; }
-            .results-grid { grid-template-columns: 1fr; }
-            .meta {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-            .how-it-works { padding: 18px; }
-            .steps { grid-template-columns: 1fr; }
-            .module-grid, .roles { grid-template-columns: 1fr; }
-            .overview-card { padding: 20px; }
-        }
-    </style>
-</head>
-
-<body>
-    <header class="header">
-        <div class="header-inner">
-            <a class="brand" href="{% url 'landing' %}">
-                
-                <span class="brand-name">Property</span><span>Empire</span>
-            </a>
-
-            <nav class="nav" aria-label="Account navigation">
-                <a class="signin" href="{% url 'login' %}">Sign in</a>
-                <a class="start" href="{% url 'register' %}">Get started</a>
+
+{% block title %}PropertyEmpire · Property management and investment{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Landing tokens.
+   :root:root has higher specificity than base's :root, so these win. */
+:root:root {
+    --bg: #FAF8F5;
+    --bg-alt: #F2EFEA;
+    --surface: #FFFFFF;
+    --primary: #3D6B5E;
+    --primary-dark: #2E5449;
+    --accent: #C8A97E;
+    --accent-soft: #E8DBC4;
+    --text: #1F2A24;
+    --text-soft: #5C6B63;
+    --border: #E3DDD3;
+    --border-strong: #D2CABB;
+    --radius-sm: 8px;
+    --radius-lg: 20px;
+    --shadow-sm: 0 2px 8px rgba(31, 42, 36, .06);
+    --shadow-md: 0 10px 30px rgba(31, 42, 36, .10);
+}
+
+/* body.landing outranks base's `body` rules */
+body.landing {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+.landing-main {
+    width: 100%;
+    overflow-x: clip;
+}
+
+.l-container {
+    width: min(1200px, 100% - 48px);
+    margin-inline: auto;
+}
+
+.serif { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
+
+/* ---------- Marketing nav ---------- */
+.landing-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(250, 248, 245, .9);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s ease, background .2s ease;
+}
+.landing-nav.is-scrolled {
+    border-bottom-color: var(--border);
+    background: rgba(250, 248, 245, .96);
+}
+.landing-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 24px;
+    row-gap: 8px;
+    padding: 14px 0;
+}
+.landing-brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    text-decoration: none; color: var(--text);
+    font-weight: 800; letter-spacing: -.02em; font-size: 1.05rem;
+}
+.landing-brand .mark {
+    display: inline-grid; width: 32px; height: 32px; place-items: center;
+    color: #fff; background: var(--primary);
+    border-radius: 9px; font-size: .68rem; letter-spacing: 0;
+}
+
+.landing-nav-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1.25rem;
+    line-height: 1;
+    flex: none;
+}
+.landing-nav-toggle[aria-expanded="true"] { color: var(--primary); }
+
+.landing-nav-menu {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+.landing-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: .9rem;
+}
+.landing-nav-links a {
+    color: var(--text-soft); text-decoration: none;
+    font-weight: 500; transition: color .15s ease;
+}
+.landing-nav-links a:hover { color: var(--primary); }
+
+.landing-nav-actions { display: flex; align-items: center; gap: 14px; }
+
+.lbtn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: var(--radius-sm);
+    font-weight: 600; font-size: .88rem;
+    text-decoration: none; border: 1px solid transparent;
+    cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.lbtn-primary { background: var(--primary); color: #fff; }
+.lbtn-primary:hover { background: var(--primary-dark); }
+.lbtn-ghost { background: transparent; color: var(--text); border-color: var(--border-strong); }
+.lbtn-ghost:hover { border-color: var(--text-soft); }
+.lbtn-signin { color: var(--text-soft); font-weight: 500; font-size: .9rem; text-decoration: none; }
+.lbtn-signin:hover { color: var(--text); }
+
+/* ---------- Eyebrow ---------- */
+.eyebrow {
+    display: inline-flex; align-items: center; gap: 14px;
+    font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-soft); font-weight: 600; margin-bottom: 20px;
+}
+.eyebrow-rule { width: 36px; height: 1px; background: var(--text-soft); opacity: .5; }
+
+/* ---------- Hero ---------- */
+.hero { padding: 80px 0 112px; }
+.hero-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 56px; align-items: center; }
+.hero-copy { max-width: 560px; }
+.hero h1 {
+    margin: 0 0 20px;
+    font-size: clamp(2.25rem, 4.4vw, 3.6rem);
+    line-height: 1.08; letter-spacing: -.03em; font-weight: 700;
+}
+.hero h1 .serif { color: var(--primary); }
+.hero-lead { margin: 0 0 28px; color: var(--text-soft); font-size: 1.05rem; line-height: 1.55; }
+
+.search {
+    display: flex; gap: 6px; padding: 6px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow-sm); margin-bottom: 12px;
+}
+.search input {
+    min-width: 0; flex: 1; border: 0; outline: 0; padding: 12px 14px;
+    color: var(--text); background: transparent; font: inherit; font-size: .95rem;
+}
+.search input::placeholder { color: var(--text-soft); opacity: .8; }
+.search button {
+    border: 0; border-radius: 8px; padding: 0 22px; background: var(--primary);
+    color: #fff; cursor: pointer; font: inherit; font-weight: 600; font-size: .9rem;
+}
+.search button:hover { background: var(--primary-dark); }
+.search-hint { margin: 0 0 26px; font-size: .8rem; color: var(--text-soft); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.hero-visual { position: relative; margin-right: -80px; }
+.hero-media {
+    position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+    border-radius: var(--radius-lg); background: var(--bg-alt);
+    box-shadow: var(--shadow-md);
+}
+.hero-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-media::after {
+    position: absolute; inset: 30% 0 0;
+    background: linear-gradient(transparent, rgba(31, 42, 36, .78)); content: "";
+}
+.hero-media-caption {
+    position: absolute; bottom: 22px; left: 24px; right: 24px;
+    z-index: 1; color: #fff;
+}
+.hero-media-caption span {
+    display: block; margin-bottom: 4px; color: var(--accent-soft);
+    font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+}
+.hero-media-caption strong { display: block; font-size: 1.1rem; letter-spacing: -.01em; }
+
+.badge {
+    position: absolute; top: 20px; left: -14px; transform: rotate(-6deg);
+    background: var(--accent); color: var(--text); padding: 6px 14px;
+    border-radius: 999px; font-size: .72rem; font-weight: 700;
+    box-shadow: 0 6px 18px rgba(31, 42, 36, .14); z-index: 2;
+}
+
+/* ---------- Results ---------- */
+.results { padding: 64px 0 80px; }
+.results-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap; margin-bottom: 28px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--border);
+}
+.results-head h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.02em; font-weight: 700; }
+.results-head p { margin: 0; color: var(--text-soft); font-size: .9rem; }
+
+.results-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.property {
+    display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.property:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+.property-photo { height: 160px; background: linear-gradient(135deg, var(--bg-alt), var(--accent-soft)); flex: none; }
+.property-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.no-photo {
+    display: grid; height: 100%; place-items: center;
+    color: var(--text-soft); font-size: .72rem; font-weight: 600;
+    letter-spacing: .1em; text-transform: uppercase;
+}
+.property-body { padding: 20px; display: flex; flex-direction: column; flex: 1; }
+.property h3 { margin: 0 0 4px; font-size: 1.05rem; letter-spacing: -.01em; font-weight: 600; }
+.property .address { margin: 0 0 14px; color: var(--text-soft); font-size: .85rem; }
+.property-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+.property-stat { padding: 8px 6px; border-radius: var(--radius-sm); background: var(--bg); text-align: center; }
+.property-stat strong { display: block; font-size: 1rem; font-weight: 700; color: var(--text); }
+.property-stat span { color: var(--text-soft); font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; }
+.details-button {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 100%; padding: 11px 14px; border-radius: var(--radius-sm);
+    background: var(--primary); color: #fff; font-size: .85rem; font-weight: 600;
+    text-decoration: none; transition: background .15s ease; margin-bottom: 14px;
+}
+.details-button:hover { background: var(--primary-dark); }
+.contact { border-top: 1px solid var(--border); padding-top: 14px; margin-top: auto; }
+.contact p { margin: 0 0 10px; font-size: .82rem; color: var(--text-soft); }
+.contact p strong { color: var(--text); }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.contact-button {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 999px;
+    font-size: .78rem; font-weight: 600; text-decoration: none;
+    transition: background .15s ease;
+}
+.call { color: var(--primary); background: rgba(61, 107, 94, .1); }
+.call:hover { background: rgba(61, 107, 94, .18); }
+.whatsapp { color: #1F5C3A; background: #E5F0E9; }
+.whatsapp:hover { background: #D4E5DB; }
+
+.empty {
+    padding: 36px 24px; border-radius: var(--radius-lg);
+    background: var(--bg-alt); color: var(--text-soft);
+    text-align: center; font-size: .95rem;
+}
+
+/* ---------- Proof strip ---------- */
+.proof {
+    background: var(--bg-alt); padding: 40px 0;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.proof-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 32px; align-items: center; }
+.proof-label {
+    font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-soft); font-weight: 600; line-height: 1.4;
+}
+.proof-stat strong {
+    display: block; font-size: 1.6rem; font-weight: 700;
+    letter-spacing: -.02em; color: var(--primary); line-height: 1.1;
+}
+.proof-stat span { display: block; margin-top: 4px; color: var(--text-soft); font-size: .82rem; }
+
+/* ---------- How it works ---------- */
+.how { padding: 120px 0 72px; }
+.how-head {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 32px; align-items: end; margin-bottom: 56px;
+}
+.how-head h2 {
+    margin: 0; font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+    line-height: 1.15; letter-spacing: -.02em; font-weight: 700;
+}
+.how-head p { margin: 0; color: var(--text-soft); font-size: 1rem; max-width: 420px; }
+.steps {
+    display: grid; grid-template-columns: 1.15fr 0.85fr 1.1fr 0.85fr;
+    gap: 24px; align-items: start;
+}
+.step:nth-child(2) { margin-top: 48px; }
+.step:nth-child(4) { margin-top: 24px; }
+.step {
+    padding: 24px; border-radius: var(--radius-lg);
+    background: var(--surface); border: 1px solid var(--border);
+}
+.step-number {
+    display: inline-grid; place-items: center; width: 28px; height: 28px;
+    margin-bottom: 18px; border-radius: 50%; background: var(--accent-soft);
+    color: var(--text); font-size: .74rem; font-weight: 700;
+}
+.step h3 { margin: 0 0 6px; font-size: .98rem; font-weight: 600; letter-spacing: -.01em; }
+.step p { margin: 0; color: var(--text-soft); font-size: .88rem; line-height: 1.5; }
+
+/* ---------- Platform overview ---------- */
+.platform { padding: 88px 0 112px; }
+.platform-grid { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 64px; align-items: start; }
+.overview-copy h2 {
+    margin: 0 0 18px; font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+    line-height: 1.15; letter-spacing: -.02em; font-weight: 700;
+}
+.overview-copy p { margin: 0 0 24px; color: var(--text-soft); font-size: 1rem; max-width: 480px; }
+.overview-link {
+    display: inline-flex; align-items: center; gap: 8px; color: var(--primary);
+    font-size: .92rem; font-weight: 600; text-decoration: none;
+    border-bottom: 1px solid var(--accent); padding-bottom: 2px;
+}
+.overview-link:hover { color: var(--primary-dark); }
+.platform-stats { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; }
+.platform-stat {
+    padding: 20px; border-radius: var(--radius-lg);
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; flex-direction: column; justify-content: center;
+}
+.platform-stat:nth-child(1) { grid-row: span 2; }
+.platform-stat:nth-child(4) { grid-column: span 2; }
+.platform-stat strong {
+    display: block; font-size: .95rem; font-weight: 700;
+    color: var(--primary); margin-bottom: 6px; letter-spacing: -.01em;
+}
+.platform-stat span { color: var(--text-soft); font-size: .82rem; line-height: 1.45; }
+
+/* ---------- Visual strip ---------- */
+.visual-strip {
+    width: 100vw; margin-left: 50%; transform: translateX(-50%);
+    display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr;
+    gap: 12px; padding: 0 12px;
+}
+.visual-tile {
+    position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+    border-radius: var(--radius-lg); background: var(--bg-alt);
+}
+.visual-tile:first-child { aspect-ratio: 16 / 9; }
+.visual-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.visual-tile::after {
+    position: absolute; inset: 40% 0 0;
+    background: linear-gradient(transparent, rgba(31, 42, 36, .72)); content: "";
+}
+.visual-tile span {
+    position: absolute; bottom: 18px; left: 20px; right: 20px;
+    z-index: 1; color: #fff; font-size: .92rem; font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+/* ---------- Modules bento ---------- */
+.modules { padding: 112px 0 64px; }
+.modules-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 24px; flex-wrap: wrap; margin-bottom: 40px;
+}
+.modules-head h2 {
+    margin: 0; font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+    letter-spacing: -.02em; font-weight: 700; max-width: 620px; line-height: 1.15;
+}
+.modules-head p { margin: 0; color: var(--text-soft); font-size: .95rem; max-width: 280px; }
+.modules-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+.module {
+    padding: 24px; border-radius: var(--radius-lg);
+    background: var(--surface); border: 1px solid var(--border);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.module:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.module:nth-child(1) { grid-column: span 7; }
+.module:nth-child(2) { grid-column: span 5; }
+.module:nth-child(3) { grid-column: span 4; }
+.module:nth-child(4) { grid-column: span 8; }
+.module:nth-child(5) { grid-column: span 5; }
+.module:nth-child(6) { grid-column: span 7; }
+.module-label {
+    display: inline-flex; margin-bottom: 14px; padding: 4px 10px;
+    border-radius: 999px; background: var(--bg-alt); color: var(--text-soft);
+    font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+}
+.module h3 { margin: 0 0 8px; font-size: 1.02rem; font-weight: 600; letter-spacing: -.01em; }
+.module p { margin: 0; color: var(--text-soft); font-size: .88rem; line-height: 1.5; }
+
+/* ---------- Roles ---------- */
+.roles { padding: 80px 0 104px; }
+.roles-head { margin-bottom: 40px; }
+.roles-head h2 {
+    margin: 0; font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+    letter-spacing: -.02em; font-weight: 700;
+}
+.roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 48px; }
+.role:nth-child(even) { margin-top: 32px; }
+.role { padding-top: 22px; border-top: 1px solid var(--border); }
+.role h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
+.role p { margin: 0; color: var(--text-soft); font-size: .92rem; line-height: 1.55; }
+.role-link { display: inline-flex; margin-top: 14px; color: var(--primary); font-size: .86rem; font-weight: 600; text-decoration: none; }
+.role-link:hover { color: var(--primary-dark); text-decoration: underline; }
+
+/* ---------- Final CTA ---------- */
+.final-cta { background: var(--primary); color: #fff; padding: 104px 0; text-align: center; }
+.final-cta h2 {
+    margin: 0 0 14px; font-size: clamp(1.85rem, 3vw, 2.6rem);
+    line-height: 1.15; letter-spacing: -.02em; font-weight: 700;
+    max-width: 720px; margin-inline: auto;
+}
+.final-cta h2 .serif { color: var(--accent-soft); }
+.final-cta p { margin: 0 auto 32px; color: rgba(255, 255, 255, .82); font-size: 1rem; max-width: 520px; }
+.final-cta .lbtn { background: #fff; color: var(--primary); padding: 14px 26px; font-size: .95rem; }
+.final-cta .lbtn:hover { background: var(--bg-alt); }
+.final-cta .micro { margin-top: 16px; font-size: .8rem; color: rgba(255, 255, 255, .68); }
+
+/* ---------- Footer ---------- */
+.landing-footer { background: var(--bg-alt); padding: 72px 0 40px; border-top: 1px solid var(--border); }
+.landing-footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 56px; margin-bottom: 56px; }
+.landing-footer-brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em;
+    margin-bottom: 16px; text-decoration: none; color: var(--text);
+}
+.landing-footer-tagline { margin: 0; color: var(--text-soft); font-size: .9rem; max-width: 340px; line-height: 1.55; }
+.landing-footer-col h4 {
+    margin: 0 0 14px; font-size: .72rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft);
+}
+.landing-footer-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.landing-footer-col a { color: var(--text); font-size: .88rem; text-decoration: none; transition: color .15s ease; }
+.landing-footer-col a:hover { color: var(--primary); }
+.landing-footer-bottom {
+    padding-top: 24px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    font-size: .8rem; color: var(--text-soft);
+}
+
+/* ---------- Responsive ---------- */
+
+/* Mobile nav (≤ 768px): show toggle, hide inline links */
+@media (max-width: 768px) {
+    .landing-nav-toggle { display: inline-flex; }
+    .landing-nav-menu {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 0 4px;
+        margin-top: 4px;
+        border-top: 1px solid var(--border);
+    }
+    .landing-nav-menu.is-open { display: flex; }
+    .landing-nav-links {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        width: 100%;
+    }
+    .landing-nav-links a {
+        padding: 12px 10px;
+        border-radius: var(--radius-sm);
+        font-size: .95rem;
+    }
+    .landing-nav-links a:hover { background: var(--bg-alt); }
+    .landing-nav-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        width: 100%;
+    }
+    .landing-nav-actions .lbtn { width: 100%; justify-content: center; }
+    .landing-nav-actions .lbtn-signin { text-align: center; padding: 12px 10px; }
+}
+
+@media (max-width: 1024px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+    .hero-visual { margin-right: 0; }
+    .hero-media { aspect-ratio: 16 / 10; max-width: 640px; }
+    .platform-grid { grid-template-columns: 1fr; gap: 40px; }
+    .how-head { grid-template-columns: 1fr; align-items: start; gap: 12px; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .step:nth-child(2), .step:nth-child(4) { margin-top: 0; }
+    .proof-row { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; }
+    .proof-label { display: none; }
+    .landing-footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+    .landing-footer-grid > div:first-child { grid-column: span 2; }
+}
+
+@media (max-width: 768px) {
+    .hero { padding: 48px 0 72px; }
+    .results-grid { grid-template-columns: 1fr 1fr; }
+    .modules-grid { grid-template-columns: 1fr; }
+    .module:nth-child(n) { grid-column: span 1; }
+    .platform-stats { grid-template-columns: 1fr 1fr; }
+    .platform-stat:nth-child(1) { grid-row: span 1; }
+    .platform-stat:nth-child(4) { grid-column: span 2; }
+    .visual-strip { grid-template-columns: 1fr 1fr; }
+    .visual-tile:first-child { grid-column: span 2; }
+    .roles-grid { grid-template-columns: 1fr; gap: 24px; }
+    .role:nth-child(even) { margin-top: 0; }
+    .final-cta { padding: 72px 0; }
+    .landing-footer-grid { grid-template-columns: 1fr; }
+    .landing-footer-grid > div:first-child { grid-column: auto; }
+}
+
+@media (max-width: 540px) {
+    .l-container { width: calc(100% - 32px); }
+    .search { flex-direction: column; }
+    .search button { padding: 12px 16px; }
+    .results-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .proof-row { grid-template-columns: 1fr 1fr; gap: 24px 20px; }
+    .proof-stat strong { font-size: 1.3rem; }
+    .visual-strip {
+        grid-template-columns: 1fr;
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+    }
+    .visual-tile:first-child { grid-column: auto; }
+    .platform-stats { grid-template-columns: 1fr; }
+    .platform-stat:nth-child(1), .platform-stat:nth-child(4) { grid-row: auto; grid-column: auto; }
+    .badge { left: 12px; top: 12px; }
+}
+</style>
+{% endblock %}
+
+{% block body_class %}landing{% endblock %}
+
+{% block bg_decor %}{% endblock %}
+
+{% block navbar %}
+<header class="landing-nav" id="landingNav">
+    <div class="l-container landing-nav-inner">
+        <a class="landing-brand" href="{% url 'landing' %}">
+            <span>PropertyEmpire</span>
+        </a>
+
+        <button
+            type="button"
+            class="landing-nav-toggle"
+            id="landingNavToggle"
+            aria-controls="landingNavMenu"
+            aria-expanded="false"
+            aria-label="Open navigation menu"
+        >
+            <span aria-hidden="true">&#9776;</span>
+        </button>
+
+        <div class="landing-nav-menu" id="landingNavMenu">
+            <nav class="landing-nav-links" aria-label="Main navigation">
+                <a href="{% url 'public_marketplace' %}">Browse homes</a>
+                <a href="#platform">Platform</a>
+                <a href="#solutions">Solutions</a>
+                <a href="#how-it-works">How it works</a>
+                <a href="{% url 'worker_register' %}">For workers</a>
             </nav>
-        </div>
-    </header>
 
-    <main class="page">
-        <section class="hero" aria-labelledby="search-title">
-            <div class="brand-label">Property management ecosystem</div>
-            <h1 id="search-title">Find your next rental home. </h1>
-            <p>Search houses by location or availability, then speak directly with the landlord.</p>
+            <div class="landing-nav-actions">
+                <a class="lbtn-signin" href="{% url 'login' %}">Sign in</a>
+                <a class="lbtn lbtn-primary" href="{% url 'register' %}">Get started</a>
+            </div>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block main_class %}landing-main{% endblock %}
+
+{% block content %}
+
+{# ============ HERO ============ #}
+<section class="hero" aria-labelledby="hero-title">
+    <div class="l-container hero-grid">
+        <div class="hero-copy">
+            <div class="eyebrow">
+                <span class="eyebrow-rule" aria-hidden="true"></span>
+                <span>01 — Find a home</span>
+            </div>
+
+            <h1 id="hero-title">
+                Run your properties with <span class="serif">less busywork.</span>
+            </h1>
+
+            <p class="hero-lead">
+                PropertyEmpire brings leasing, rent collection, maintenance, tenants, and reporting into one clear operating system for rental homes.
+            </p>
 
             <form class="search" action="{% url 'landing' %}" method="get" role="search">
                 <label class="sr-only" for="property-search">Search rental houses</label>
@@ -672,130 +602,316 @@
                 <button type="submit">Search</button>
             </form>
 
-            <p class="hint">Search terms include available, vacant, open, occupied, and rented.</p> 
+            <p class="search-hint">
+                Search public listings by location, house type, or availability.
+            </p>
 
-        {% if search_query %}
-        <section class="results" aria-labelledby="results-title">
-            <div class="results-head">
-                <h2 id="results-title">Properties matching “{{ search_query }}”</h2>
-                <p>Explore available properties and contact the landlord for further information.</p>
+            <div class="hero-actions">
+                <a class="lbtn lbtn-ghost" href="#how-it-works">See how it works</a>
+                <a class="lbtn lbtn-ghost" href="{% url 'register' %}">Manage a property</a>
             </div>
+        </div>
 
-            {% if search_results %}
-            <div class="results-grid">
-                {% for building in search_results %}
-                <article class="property">
-                    <div class="property-photo">
-                        {% with featured_house=building.available_houses|first %}
-                            {% with photo=featured_house.images.all|first %}
-                                {% if photo %}
-                                    <img
-                                        src="{{ photo.image.url }}"
-                                        alt="{{ photo.caption|default:building.building_name }}"
-                                        loading="lazy"
-                                    >
-                                {% else %}
-                                    <div class="no-photo">Property photo</div>
-                                {% endif %}
-                            {% endwith %}
-                        {% endwith %}
-                    </div>
+        <div class="hero-visual">
+            <span class="badge">Live listings</span>
+            <div class="hero-media">
+                <img
+                    src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85"
+                    alt="Warm modern home exterior"
+                    loading="eager"
+                    referrerpolicy="no-referrer"
+                >
+                <div class="hero-media-caption">
+                    <span>One calmer way to manage rentals</span>
+                    <strong>From first enquiry to everyday operations</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-                    <div class="property-body">
-                        <h3>{{ building.building_name }}</h3>
-                        <p>{{ building.address }}</p>
+{# ============ SEARCH RESULTS ============ #}
+{% if search_query %}
+<section class="results" aria-labelledby="results-title">
+    <div class="l-container">
+        <div class="results-head">
+            <h2 id="results-title">Properties matching “{{ search_query }}”</h2>
+            <p>Explore available properties and contact the landlord for further information.</p>
+        </div>
 
-                        <div class="property-stats">
-                            <div class="property-stat">
-                                <strong>{{ building.total_property_houses }}</strong>
-                                <span>Houses</span>
-                            </div>
-                            <div class="property-stat">
-                                <strong>{{ building.available_property_houses }}</strong>
-                                <span>Available</span>
-                            </div>
-                            <div class="property-stat">
-                                <strong>{{ building.occupied_property_houses }}</strong>
-                                <span>Occupied</span>
-                            </div>
-                        </div>
-
-                        <a class="details-button" href="{% url 'public_building_detail' building.pk %}">
-                            View more details
-                        </a>
-
-                        <div class="contact">
-                            {% if building.landlord_phone %}
-                                <p>Landlord: <strong>{{ building.landlord_phone }}</strong></p>
-
-                                <div class="contact-actions">
-                                    <a class="contact-button call" href="tel:{{ building.landlord_phone }}">
-                                        Call
-                                    </a>
-
-                                    {% if building.landlord_whatsapp_url %}
-                                    <a
-                                        class="contact-button whatsapp"
-                                        href="{{ building.landlord_whatsapp_url }}"
-                                        target="_blank"
-                                        rel="noopener"
-                                    >
-                                        WhatsApp
-                                    </a>
-                                    {% endif %}
-                                </div>
+        {% if search_results %}
+        <div class="results-grid">
+            {% for building in search_results %}
+            <article class="property">
+                <div class="property-photo">
+                    {% with featured_house=building.available_houses|first %}
+                        {% with photo=featured_house.images.all|first %}
+                            {% if photo %}
+                                <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:building.building_name }}" loading="lazy">
+                            {% elif featured_house.image %}
+                                <img src="{{ featured_house.image.url }}" alt="{{ building.building_name }} rental home" loading="lazy">
                             {% else %}
-                                <p>The landlord has not added a public phone number yet.</p>
+                                <div class="no-photo">Property photo</div>
                             {% endif %}
-                        </div>
+                        {% endwith %}
+                    {% endwith %}
+                </div>
+
+                <div class="property-body">
+                    <h3>{{ building.building_name }}</h3>
+                    <p class="address">{{ building.address }}</p>
+
+                    <div class="property-stats">
+                        <div class="property-stat"><strong>{{ building.total_property_houses }}</strong><span>Houses</span></div>
+                        <div class="property-stat"><strong>{{ building.available_property_houses }}</strong><span>Available</span></div>
+                        <div class="property-stat"><strong>{{ building.occupied_property_houses }}</strong><span>Occupied</span></div>
                     </div>
-                </article>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="empty">
-                No rental properties matched your search. Try another location or search for “available”.
-            </div>
-            {% endif %}
-        </section>
+
+                    <a class="details-button" href="{% url 'public_building_detail' building.pk %}">View more details</a>
+
+                    <div class="contact">
+                        {% if building.landlord_phone %}
+                            <p>Landlord: <strong>{{ building.landlord_phone }}</strong></p>
+                            <div class="contact-actions">
+                                <a class="contact-button call" href="tel:{{ building.landlord_phone }}">Call</a>
+                                {% if building.landlord_whatsapp_url %}
+                                <a class="contact-button whatsapp" href="{{ building.landlord_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <p>The landlord has not added a public phone number yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
         {% else %}
-        <div class="empty">Start by searching for a location or an available house.</div>
+        <div class="empty">
+            No rental properties matched your search. Try another location or search for “available”.
+        </div>
         {% endif %}
+    </div>
+</section>
+{% endif %}
+{# ============ PROOF STRIP ============ #}
+<section class="proof" aria-label="What PropertyEmpire covers">
+    <div class="l-container proof-row">
+        <div class="proof-label">Built for landlords,<br>managers, and tenants.</div>
+        <div class="proof-stat">
+            <strong>Listing → Lease</strong>
+            <span>From public enquiry to signed agreement</span>
+        </div>
+        <div class="proof-stat">
+            <strong>Rent → Receipt</strong>
+            <span>Every payment recorded and allocated</span>
+        </div>
+        <div class="proof-stat">
+            <strong>Repair → Close</strong>
+            <span>Work orders tracked from report to completion</span>
+        </div>
+    </div>
+</section>
+{# ============ HOW IT WORKS ============ #}
+<section class="how" id="how-it-works" aria-labelledby="journey-title">
+    <div class="l-container">
+        <div class="how-head">
+            <div>
+                <div class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span>02 — How it works</span></div>
+                <h2 id="journey-title">A simpler rental journey</h2>
+            </div>
+            <p>From the first search to a resolved repair, every handoff has a clear next step.</p>
+        </div>
 
-        <section class="platform-overview" aria-labelledby="platform-title">
-            <div class="overview-card">
-                <h2 id="platform-title">One platform for the property journey</h2>
-                <p>
-                    PropertyEmpire connects people who find, own, manage, rent, and research property.
-                    Discover homes, manage portfolios, issue leases, track rental performance,
-                    coordinate maintenance, and access responsible market insights in one connected workspace.
-                </p>
-                <a class="overview-link" href="{% url 'register' %}">
-                    Get started with PropertyEmpire →
+        <div class="steps">
+            <article class="step"><div class="step-number">1</div><h3>Find a home</h3><p>Search public listings, compare availability, and review the property details.</p></article>
+            <article class="step"><div class="step-number">2</div><h3>Apply or book a showing</h3><p>Send an application and request a viewing using the same property workflow.</p></article>
+            <article class="step"><div class="step-number">3</div><h3>Approve and lease</h3><p>Owners review applicants, create a tenant account, and prepare the draft lease.</p></article>
+            <article class="step"><div class="step-number">4</div><h3>Manage with confidence</h3><p>Collect rent, track work orders, and keep property finances visible.</p></article>
+        </div>
+    </div>
+</section>
+
+{# ============ PLATFORM OVERVIEW ============ #}
+<section class="platform" id="platform" aria-labelledby="platform-title">
+    <div class="l-container platform-grid">
+        <div class="overview-copy">
+            <div class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span>03 — One connected platform</span></div>
+            <h2 id="platform-title">Everything you need to <span class="serif">run your properties.</span></h2>
+            <p>Replace scattered messages, spreadsheets, and manual follow-ups with workflows that keep owners, managers, tenants, and vendors aligned from first contact to move-out.</p>
+            <a class="overview-link" href="{% url 'register' %}">Start managing your portfolio →</a>
+        </div>
+
+        <div class="platform-stats" aria-label="Platform capabilities">
+            <div class="platform-stat"><strong>Leasing</strong><span>Listings, applications, showings, approvals, and leases.</span></div>
+            <div class="platform-stat"><strong>Rent</strong><span>M-Pesa, EcoCash, bank, and payment records in one place.</span></div>
+            <div class="platform-stat"><strong>Maintenance</strong><span>Priorities, work orders, vendors, and completion updates.</span></div>
+            <div class="platform-stat"><strong>Reporting</strong><span>Property-level collections, expenses, balances, and cash flow.</span></div>
+        </div>
+    </div>
+</section>
+
+{# ============ VISUAL STRIP ============ #}
+<section class="visual-strip" aria-label="Property management moments">
+    <div class="visual-tile">
+        <img src="https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1400&q=85" alt="Bright modern rental interior" loading="lazy" referrerpolicy="no-referrer">
+        <span>Present every home beautifully</span>
+    </div>
+    <div class="visual-tile">
+        <img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=85" alt="Comfortable rental living room" loading="lazy" referrerpolicy="no-referrer">
+        <span>Help tenants choose with confidence</span>
+    </div>
+    <div class="visual-tile">
+        <img src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=900&q=85" alt="Managed residential property exterior" loading="lazy" referrerpolicy="no-referrer">
+        <span>Keep the portfolio moving</span>
+    </div>
+</section>
+
+{# ============ MODULES ============ #}
+<section class="modules" id="solutions" aria-labelledby="capabilities-title">
+    <div class="l-container">
+        <div class="modules-head">
+            <div>
+                <div class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span>04 — Modules</span></div>
+                <h2 id="capabilities-title">Everything your rental operation needs</h2>
+            </div>
+            <p>Purpose-built workflows for the moments that matter most.</p>
+        </div>
+
+        <div class="modules-grid">
+            <article class="module"><span class="module-label">Lease</span><h3>Move applicants forward</h3><p>Keep applications, decisions, showings, checklists, deposits, and renewals connected.</p></article>
+            <article class="module"><span class="module-label">Payments</span><h3>Know what was paid</h3><p>Record mobile money and bank payments with references, approvals, receipts, and allocation.</p></article>
+            <article class="module"><span class="module-label">Operations</span><h3>Resolve repairs faster</h3><p>Capture photos and urgency, assign vendors, track progress, and preserve maintenance history.</p></article>
+            <article class="module"><span class="module-label">Owners</span><h3>See the portfolio clearly</h3><p>Review rent roll, collections, arrears, expenses, deposits, and property performance.</p></article>
+            <article class="module"><span class="module-label">Tenants</span><h3>Get one reliable home base</h3><p>Apply, view lease information, pay rent, report issues, and follow updates from one account.</p></article>
+            <article class="module"><span class="module-label">Teams</span><h3>Work with the right access</h3><p>Give managers and coordinators property-level access while keeping financial and tenant data protected.</p></article>
+        </div>
+    </div>
+</section>
+
+{# ============ ROLES ============ #}
+<section class="roles" aria-label="Who PropertyEmpire is for">
+    <div class="l-container">
+        <div class="roles-head">
+            <div class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span>05 — Built for everyone in the loop</span></div>
+            <h2>Who it's for</h2>
+        </div>
+
+        <div class="roles-grid">
+            <article class="role"><h3>For rental owners</h3><p>Stay in control of leasing, rent, repairs, and reporting without losing the personal connection.</p></article>
+            <article class="role"><h3>For property managers</h3><p>Coordinate properties, tenants, vendors, and owners from a single operating view.</p></article>
+            <article class="role"><h3>For tenants</h3><p>Find a home, submit an application, pay rent, and get help when something needs attention.</p></article>
+            <article class="role"><h3>For vendors</h3><p>Receive clearer work orders, assignment details, priorities, and completion expectations.</p><a class="role-link" href="{% url 'worker_register' %}">Join as a worker →</a></article>
+        </div>
+    </div>
+</section>
+
+{# ============ FINAL CTA ============ #}
+<section class="final-cta" aria-labelledby="cta-title">
+    <div class="l-container">
+        <h2 id="cta-title">Ready to make renting <span class="serif">easier?</span></h2>
+        <p>Start with a public listing or set up your property operation today.</p>
+        <a class="lbtn" href="{% url 'register' %}">Get started with PropertyEmpire →</a>
+        <div class="micro">No card required · 14-day trial · Cancel anytime</div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block footer %}
+<footer class="landing-footer">
+    <div class="l-container">
+        <div class="landing-footer-grid">
+            <div>
+                <a class="landing-footer-brand" href="{% url 'landing' %}">
+                    <span>PropertyEmpire</span>
                 </a>
+                <p class="landing-footer-tagline">
+                    Property management that feels calm. For landlords, managers, tenants, and vendors — one quiet place to keep it all in order.
+                </p>
             </div>
 
-            <div class="platform-stats" aria-label="Platform capabilities">
-                <div class="platform-stat">
-                    <strong>Discover</strong>
-                    <span>Find available rental homes.</span>
-                </div>
-                <div class="platform-stat">
-                    <strong>Manage</strong>
-                    <span>Buildings, tenants, leases, maintenance, and payments.</span>
-                </div>
-                <div class="platform-stat">
-                    <strong>Understand</strong>
-                    <span>Occupancy, collection, expenses, and yields.</span>
-                </div>
-                <div class="platform-stat">
-                    <strong>Connect</strong>
-                    <span>Owners, managers, tenants, investors, and service providers.</span>
-                </div>
+            <div class="landing-footer-col">
+                <h4>Product</h4>
+                <ul>
+                    <li><a href="#platform">Platform</a></li>
+                    <li><a href="#solutions">Modules</a></li>
+                    <li><a href="#how-it-works">How it works</a></li>
+                    <li><a href="{% url 'register' %}">Start free trial</a></li>
+                </ul>
             </div>
-        </section>
 
-    </main>
-</body>
-</html>
+            <div class="landing-footer-col">
+                <h4>Company</h4>
+                <ul>
+                    <li><a href="{% url 'login' %}">Sign in</a></li>
+                    <li><a href="{% url 'register' %}">Create account</a></li>
+                    <li><a href="{% url 'worker_register' %}">Join as a worker</a></li>
+                    <li><a href="#platform">About</a></li>
+                    <li><a href="#solutions">Contact</a></li>
+                </ul>
+            </div>
+        </div>
 
+        <div class="landing-footer-bottom">
+            <span>© {% now "Y" %} PropertyEmpire. All rights reserved.</span>
+            <span>Made for property people.</span>
+        </div>
+    </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // Hide the base loader immediately on landing (calm first impression)
+    var loader = document.getElementById('page-loader');
+    if (loader) {
+        loader.classList.remove('active');
+        loader.style.display = 'none';
+    }
+
+    // Sticky nav shadow on scroll
+    var nav = document.getElementById('landingNav');
+    if (nav) {
+        var onScroll = function () {
+            if (window.scrollY > 8) nav.classList.add('is-scrolled');
+            else nav.classList.remove('is-scrolled');
+        };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    }
+
+    // Mobile menu toggle
+    var toggle = document.getElementById('landingNavToggle');
+    var menu = document.getElementById('landingNavMenu');
+    if (!toggle || !menu) return;
+
+    toggle.addEventListener('click', function () {
+        var open = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', String(!open));
+        toggle.setAttribute('aria-label', open ? 'Open navigation menu' : 'Close navigation menu');
+        menu.classList.toggle('is-open', !open);
+    });
+
+    // Close on link click
+    menu.querySelectorAll('a').forEach(function (link) {
+        link.addEventListener('click', function () {
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Open navigation menu');
+            menu.classList.remove('is-open');
+        });
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && menu.classList.contains('is-open')) {
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Open navigation menu');
+            menu.classList.remove('is-open');
+            toggle.focus();
+        }
+    });
+})();
+</script>
+{% endblock %}

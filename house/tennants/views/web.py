@@ -8,7 +8,7 @@ from rest_framework import serializers, generics
 from rest_framework.filters import OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from tennants.models import (Tenant, House, HouseImage, Payment, FlatBuilding, RentCharge,
-                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership)
+                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership, MaintenanceBid)
 from tennants.serializers import (TenantSerializer, HouseSerializer, PaymentSerializer,
                           FlatBuildingSerializer, RegisterAdminSerializer, AdminLoginSerializer, ForgotPasswordSerializer)
 import logging
@@ -53,18 +53,19 @@ from django.http import HttpResponseForbidden
 from tennants.services.sms import TwilioNotificationService
 from tennants.services.tenant_accounts import create_tenant_login_user, send_tenant_credentials_sms
 
-WHATSAPP_INQUIRY_MESSAGE = (
-    "hello, ke kopa ho botsa ka ntlong e tsoieleng malaeneng, "
-    "from potential tenant by propertyempire"
-)
-
-
 def _set_landlord_contact(house, profile):
     phone = str(profile.phone) if profile and profile.phone else ""
     phone_digits = "".join(character for character in phone if character.isdigit())
+    building = getattr(house, "flat_building", house)
+    house_number = getattr(house, "house_number", None)
+    property_name = f"House {house_number} at {building.building_name}" if house_number else building.building_name
+    inquiry_message = (
+        f"Hello, I am interested in {property_name}. "
+        "Please share more details. From a potential tenant via PropertyEmpire."
+    )
     house.landlord_phone = phone
     house.landlord_whatsapp_url = (
-        f"https://wa.me/{phone_digits}?text={quote(WHATSAPP_INQUIRY_MESSAGE)}"
+        f"https://wa.me/{phone_digits}?text={quote(inquiry_message)}"
         if phone_digits else ""
     )
 from tennants.services.payment_requests import (
@@ -96,10 +97,15 @@ def _safe_next_url(request, candidate, fallback="payment_request_list"):
 
 def _landlord_financials(user):
     from tennants.models import Expense
-    payments = Payment.objects.filter(tenant__house__user=user)
-    charges = RentCharge.objects.filter(tenant__house__user=user).select_related("tenant", "tenant__house")
-    active_tenants = Tenant.objects.filter(house__user=user, is_active=True, house__isnull=False)
-    houses = House.objects.filter(user=user)
+    buildings = accessible_buildings(user, "finance")
+    payments = Payment.objects.filter(tenant__house__flat_building__in=buildings)
+    charges = RentCharge.objects.filter(
+        tenant__house__flat_building__in=buildings
+    ).select_related("tenant", "tenant__house")
+    active_tenants = Tenant.objects.filter(
+        house__flat_building__in=buildings, is_active=True, house__isnull=False
+    )
+    houses = House.objects.filter(flat_building__in=buildings)
 
     # Income
     total_collected = _money(payments.aggregate(total=Sum("amount"))["total"])
@@ -120,9 +126,15 @@ def _landlord_financials(user):
     collection_rate = round((total_collected / total_billed * 100), 1) if total_billed else 0
 
     # Expenses
-    total_expenses = _money(Expense.objects.filter(user=user).aggregate(total=Sum("amount"))["total"])
+    expense_scope = (
+        Q(user=user)
+        | Q(flat_building__in=buildings)
+        | Q(house__flat_building__in=buildings)
+        | Q(tenant__house__flat_building__in=buildings)
+    )
+    total_expenses = _money(Expense.objects.filter(expense_scope).aggregate(total=Sum("amount"))["total"])
     unrecovered_expenses = _money(
-        Expense.objects.filter(user=user, is_recoverable=True, is_recovered=False)
+        Expense.objects.filter(expense_scope, is_recoverable=True, is_recovered=False)
         .aggregate(total=Sum("amount"))["total"]
     )
     effective_expenses = total_expenses - unrecovered_expenses
@@ -150,10 +162,10 @@ def _landlord_financials(user):
 
     # Pending
     pending_payment_requests = PaymentRequest.objects.filter(
-        tenant__house__user=user, status="pending"
+        tenant__house__flat_building__in=buildings, status="pending"
     ).count()
     pending_recoverable_count = Expense.objects.filter(
-        user=user, is_recoverable=True, is_recovered=False
+        expense_scope, is_recoverable=True, is_recovered=False
     ).count()
 
     return {
@@ -189,7 +201,7 @@ def _landlord_financials(user):
 
 def _landlord_building_financials(user):
     rows = []
-    buildings = FlatBuilding.objects.filter(user=user).prefetch_related("houses")
+    buildings = accessible_buildings(user, "finance").prefetch_related("houses")
     from tennants.models import Expense
     from django.db.models import Sum, Q
 
@@ -215,10 +227,10 @@ def _landlord_building_financials(user):
         # building rows reconcile with the top-level totals.
         expense_scope = Q(flat_building=building) | Q(house__flat_building=building) | Q(tenant__house__flat_building=building)
         total_expenses = _money(
-            Expense.objects.filter(Q(user=user) & expense_scope).aggregate(total=Sum("amount"))["total"]
+            Expense.objects.filter(expense_scope).aggregate(total=Sum("amount"))["total"]
         )
         unrecovered_expenses = _money(
-            Expense.objects.filter(Q(user=user) & expense_scope, is_recoverable=True, is_recovered=False)
+            Expense.objects.filter(expense_scope, is_recoverable=True, is_recovered=False)
             .aggregate(total=Sum("amount"))["total"]
         )
         net_income = collected - (total_expenses - unrecovered_expenses)
@@ -315,12 +327,52 @@ def _landing_search_results(search_query):
 def landing_page(request):
     """Render the public landing page and searchable rental listings."""
     search_query = request.GET.get("q", "").strip()
+    search_results = _landing_search_results(search_query)
 
     return render(request, "landing.html", {
         "search_query": search_query,
-        "search_results": _landing_search_results(search_query),
+        "search_results": search_results,
         "platform_fee_percent": settings.PLATFORM_TRANSACTION_FEE_RATE * 100,
         "monthly_subscription": settings.LANDLORD_MONTHLY_SUBSCRIPTION,
+    })
+
+
+def public_marketplace(request):
+    """Public rental marketplace with available homes and landlord contacts."""
+    search_query = request.GET.get("q", "").strip()
+    size_query = request.GET.get("size", "").strip()
+    min_rent = request.GET.get("min_rent", "").strip()
+    max_rent = request.GET.get("max_rent", "").strip()
+    buildings = _landing_search_results(search_query)
+    homes = []
+
+    try:
+        min_rent_value = Decimal(min_rent) if min_rent else None
+    except (TypeError, ValueError):
+        min_rent_value = None
+    try:
+        max_rent_value = Decimal(max_rent) if max_rent else None
+    except (TypeError, ValueError):
+        max_rent_value = None
+
+    for building in buildings:
+        for house in building.available_houses:
+            if size_query and size_query.lower() not in house.house_size.lower():
+                continue
+            if min_rent_value is not None and house.house_rent_amount < min_rent_value:
+                continue
+            if max_rent_value is not None and house.house_rent_amount > max_rent_value:
+                continue
+            house.marketplace_building = building
+            homes.append(house)
+
+    return render(request, "marketplace/public_rentals.html", {
+        "homes": homes,
+        "search_query": search_query,
+        "size_query": size_query,
+        "min_rent": min_rent,
+        "max_rent": max_rent,
+        "result_count": len(homes),
     })
 
 # view to change passowrd for normal users
@@ -338,54 +390,54 @@ class ForgotPasswordViewWeb(APIView):
 @login_required
 def dashboard(request):
     """Main dashboard showing summary stats"""
-    buildings = FlatBuilding.objects.filter(user=request.user)
-    total_houses = House.objects.filter(user=request.user).count()
-    occupied_houses = House.objects.filter(user=request.user, occupation=True).count()
-    active_tenants = Tenant.objects.filter(house__user=request.user, is_active=True).count()
+    buildings = accessible_buildings(request.user)
+    total_houses = House.objects.filter(flat_building__in=buildings).count()
+    occupied_houses = House.objects.filter(flat_building__in=buildings, occupation=True).count()
+    active_tenants = Tenant.objects.filter(house__flat_building__in=buildings, is_active=True).count()
     
     # Recent payments (last 5) — scoped via the tenant/house chain so payments
     # saved without a `user` are still attributed to the right landlord.
     recent_payments = Payment.objects.filter(
-        tenant__house__user=request.user
+        tenant__house__flat_building__in=buildings
     ).order_by('-paid_at')[:5]
 
     unpaid_charges = [
         charge for charge in RentCharge.objects.filter(
-            tenant__house__user=request.user
+            tenant__house__flat_building__in=buildings
         ).select_related("tenant", "tenant__house").order_by("-year", "-month")
         if not charge.is_paid
     ][:5]
 
     recent_issues = Issue.objects.filter(
-        tenant__house__user=request.user
+        tenant__house__flat_building__in=buildings
     ).select_related(
         "tenant",
         "tenant__house",
         "tenant__house__flat_building",
-    ).order_by("-created_at")[:5]
+    ).annotate(bid_count=Count("bids")).order_by("-created_at")[:5]
 
     recent_payment_requests = PaymentRequest.objects.filter(
-        tenant__house__user=request.user
+        tenant__house__flat_building__in=buildings
     ).select_related(
         "tenant",
         "tenant__house",
         "rent_charge",
     ).order_by("-created_at")[:5]
     pending_payment_requests = PaymentRequest.objects.filter(
-        tenant__house__user=request.user,
+        tenant__house__flat_building__in=buildings,
         status="pending",
     ).count()
 
     pending_issues = Issue.objects.filter(
-        tenant__house__user=request.user,
+        tenant__house__flat_building__in=buildings,
         status="pending",
     ).count()
     in_progress_issues = Issue.objects.filter(
-        tenant__house__user=request.user,
+        tenant__house__flat_building__in=buildings,
         status="in_progress",
     ).count()
     resolved_issues = Issue.objects.filter(
-        tenant__house__user=request.user,
+        tenant__house__flat_building__in=buildings,
         status="resolved",
     ).count()
     
@@ -434,24 +486,24 @@ def reports(request):
 
     # --- Financial report ---
     financials = _landlord_financials(user)
+    buildings = accessible_buildings(user, "finance").prefetch_related('houses')
     payments = Payment.objects.filter(
-        tenant__house__user=user, paid_at__gte=start_date
+        tenant__house__flat_building__in=buildings, paid_at__gte=start_date
     ).select_related('tenant', 'tenant__house', 'rent_charge').order_by('-paid_at')
     charges = RentCharge.objects.filter(
-        tenant__house__user=user
+        tenant__house__flat_building__in=buildings
     ).select_related('tenant', 'tenant__house').order_by('-year', '-month')
 
     # --- Occupancy report ---
-    buildings = FlatBuilding.objects.filter(user=user).prefetch_related('houses')
-    total_houses = House.objects.filter(user=user).count()
-    occupied_houses = House.objects.filter(user=user, occupation=True).count()
+    total_houses = House.objects.filter(flat_building__in=buildings).count()
+    occupied_houses = House.objects.filter(flat_building__in=buildings, occupation=True).count()
     vacant_houses = total_houses - occupied_houses
     occupancy_pct = round((occupied_houses / total_houses) * 100, 1) if total_houses else 0
 
     # --- Payment report (monthly buckets) ---
     monthly_payments = (
         Payment.objects
-        .filter(tenant__house__user=user, paid_at__gte=start_date)
+        .filter(tenant__house__flat_building__in=buildings, paid_at__gte=start_date)
         .annotate(month=TruncMonth('paid_at'))
         .values('month')
         .annotate(total=Sum('amount'), count=Count('id'))
@@ -459,14 +511,14 @@ def reports(request):
     )
     monthly_outstanding = (
         RentCharge.objects
-        .filter(tenant__house__user=user, year__gte=start_date.year)
+        .filter(tenant__house__flat_building__in=buildings, year__gte=start_date.year)
         .values('year', 'month')
         .annotate(billed=Sum('amount_due'))
         .order_by('year', 'month')
     )
 
     # --- Maintenance report ---
-    issues_qs = Issue.objects.filter(tenant__house__user=user)
+    issues_qs = Issue.objects.filter(tenant__house__flat_building__in=buildings)
     issues_pending = issues_qs.filter(status='pending').count()
     issues_inprogress = issues_qs.filter(status='in_progress').count()
     issues_approved = issues_qs.filter(status='approved').count()
@@ -474,7 +526,9 @@ def reports(request):
     recent_issues = issues_qs.select_related('tenant', 'tenant__house').order_by('-created_at')[:20]
 
     # --- Tenant report ---
-    tenants_all = Tenant.objects.filter(house__user=user).select_related('house', 'house__flat_building')
+    tenants_all = Tenant.objects.filter(
+        house__flat_building__in=buildings
+    ).select_related('house', 'house__flat_building')
     tenants_active = tenants_all.filter(is_active=True)
     tenants_inactive = tenants_all.filter(is_active=False)
     tenants_with_balance = []
@@ -532,7 +586,7 @@ def export_payments_csv(request):
         return HttpResponseForbidden()
 
     payments = Payment.objects.filter(
-        tenant__house__user=request.user
+        tenant__house__flat_building__in=accessible_buildings(request.user, "finance")
     ).select_related('tenant', 'tenant__house', 'rent_charge').order_by('-paid_at')
 
     response = HttpResponse(content_type='text/csv')
@@ -562,7 +616,7 @@ def export_tenants_csv(request):
         return HttpResponseForbidden()
 
     tenants = Tenant.objects.filter(
-        house__user=request.user
+        house__flat_building__in=accessible_buildings(request.user, "tenants")
     ).select_related('house', 'house__flat_building').order_by('full_name')
 
     response = HttpResponse(content_type='text/csv')
@@ -591,13 +645,13 @@ def landlord_financial_dashboard(request):
 
     financials = _landlord_financials(request.user)
     recent_payments = Payment.objects.filter(
-        tenant__house__user=request.user
+        tenant__house__flat_building__in=accessible_buildings(request.user, "finance")
     ).select_related("tenant", "tenant__house", "rent_charge").order_by("-paid_at")[:10]
 
     # Unpaid charges filtered in SQL (annotated balance) instead of evaluating
     # the per-instance `balance` property, which ran 2 queries per charge.
     unpaid_charges = (
-        RentCharge.objects.filter(tenant__house__user=request.user)
+        RentCharge.objects.filter(tenant__house__flat_building__in=accessible_buildings(request.user, "finance"))
         .select_related("tenant", "tenant__house")
         .annotate(
             paid_total=Coalesce(
@@ -889,7 +943,7 @@ class HouseDetailViewWeb(LoginRequiredMixin, DetailView):
         context['tenant'] = self.object.tenants.filter(is_active=True).first()
         context['issues'] = Issue.objects.filter(
             tenant__house=self.object,
-            tenant__house__user=self.request.user,
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "maintenance"),
         ).select_related("tenant").order_by("-created_at")
         return context
 
@@ -1086,7 +1140,7 @@ class PaymentDeleteViewWeb(LoginRequiredMixin, DeleteView):
     success_url = reverse_lazy('payment_list')
     
     def get_queryset(self):
-        return PaymentRequest.objects.filter(tenant__house__user=self.request.user)
+        return PaymentRequest.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
 
 
 class PaymentRequestListViewWeb(LoginRequiredMixin, ListView):
@@ -1096,7 +1150,7 @@ class PaymentRequestListViewWeb(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         queryset = PaymentRequest.objects.filter(
-            tenant__house__user=self.request.user
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance")
         ).select_related("tenant", "tenant__house", "rent_charge")
 
         status_filter = self.request.GET.get("status")
@@ -1113,7 +1167,7 @@ class PaymentRequestDetailViewWeb(LoginRequiredMixin, DetailView):
 
     def get_queryset(self):
         return PaymentRequest.objects.filter(
-            tenant__house__user=self.request.user
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance")
         ).select_related("tenant", "tenant__house", "rent_charge")
 
 
@@ -1125,9 +1179,9 @@ class PaymentRequestCreateViewWeb(LoginRequiredMixin, CreateView):
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
-        form.fields["tenant"].queryset = Tenant.objects.filter(house__user=self.request.user)
+        form.fields["tenant"].queryset = Tenant.objects.filter(house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         form.fields["rent_charge"].queryset = RentCharge.objects.filter(
-            tenant__house__user=self.request.user
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance")
         )
         for field in form.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -1146,7 +1200,7 @@ class PaymentRequestUpdateViewWeb(LoginRequiredMixin, UpdateView):
 
     def get_queryset(self):
         return PaymentRequest.objects.filter(
-            tenant__house__user=self.request.user
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance")
         ).select_related("tenant", "rent_charge")
 
     def get_form(self, form_class=None):
@@ -1179,7 +1233,7 @@ class PaymentRequestUpdateViewWeb(LoginRequiredMixin, UpdateView):
 def _payment_request_base_queryset(request):
     """Payment requests that belong to the current user's properties."""
     return PaymentRequest.objects.filter(
-        tenant__house__user=request.user
+        tenant__house__flat_building__in=accessible_buildings(request.user, "finance")
     ).select_related("tenant", "tenant__house", "rent_charge")
 
 
@@ -1229,8 +1283,8 @@ class IssueListViewWeb(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         queryset = Issue.objects.filter(
-            tenant__house__user=self.request.user
-        ).select_related("tenant", "tenant__house", "tenant__house__flat_building")
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "maintenance")
+        ).select_related("tenant", "tenant__house", "tenant__house__flat_building").annotate(bid_count=Count("bids"))
 
         status_filter = self.request.GET.get("status")
         if status_filter in dict(Issue.STATUS_CHOICES):
@@ -1246,8 +1300,8 @@ class IssueDetailViewWeb(LoginRequiredMixin, DetailView):
 
     def get_queryset(self):
         return Issue.objects.filter(
-            tenant__house__user=self.request.user
-        ).select_related("tenant", "tenant__house", "tenant__house__flat_building")
+            tenant__house__flat_building__in=accessible_buildings(self.request.user, "maintenance")
+        ).select_related("tenant", "tenant__house", "tenant__house__flat_building").prefetch_related("bids__worker", "work_order__worker")
 
 
 class IssueUpdateViewWeb(LoginRequiredMixin, UpdateView):
@@ -1257,7 +1311,7 @@ class IssueUpdateViewWeb(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy("issue_list")
 
     def get_queryset(self):
-        return Issue.objects.filter(tenant__house__user=self.request.user)
+        return Issue.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "maintenance"))
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -1284,7 +1338,7 @@ class PaymentDetailViewWeb(LoginRequiredMixin, DetailView):
     context_object_name = 'payment'
     
     def get_queryset(self):
-        return Payment.objects.filter(tenant__house__user=self.request.user)
+        return Payment.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1303,13 +1357,13 @@ class PaymentUpdateViewWeb(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('payment_list')
     
     def get_queryset(self):
-        return Payment.objects.filter(tenant__house__user=self.request.user)
+        return Payment.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
     
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         # Only show user's tenants
-        form.fields['tenant'].queryset = Tenant.objects.filter(house__user=self.request.user)
-        form.fields['rent_charge'].queryset = RentCharge.objects.filter(tenant__house__user=self.request.user)
+        form.fields['tenant'].queryset = Tenant.objects.filter(house__flat_building__in=accessible_buildings(self.request.user, "finance"))
+        form.fields['rent_charge'].queryset = RentCharge.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         return form
     
     def form_valid(self, form):
@@ -1323,7 +1377,7 @@ class PaymentListViewWeb(LoginRequiredMixin, ListView):
     context_object_name = 'payments'
     
     def get_queryset(self):
-        queryset = Payment.objects.filter(tenant__house__user=self.request.user)
+        queryset = Payment.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         # Optional filter by tenant
         tenant_id = self.request.GET.get('tenant')
         if tenant_id:
@@ -1332,7 +1386,7 @@ class PaymentListViewWeb(LoginRequiredMixin, ListView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['tenants'] = Tenant.objects.filter(house__user=self.request.user)
+        context['tenants'] = Tenant.objects.filter(house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         return context
 
 class PaymentCreateViewWeb(LoginRequiredMixin, CreateView):
@@ -1350,8 +1404,8 @@ class PaymentCreateViewWeb(LoginRequiredMixin, CreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         # Only show user's tenants
-        form.fields['tenant'].queryset = Tenant.objects.filter(house__user=self.request.user)
-        form.fields['rent_charge'].queryset = RentCharge.objects.filter(tenant__house__user=self.request.user)
+        form.fields['tenant'].queryset = Tenant.objects.filter(house__flat_building__in=accessible_buildings(self.request.user, "finance"))
+        form.fields['rent_charge'].queryset = RentCharge.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         return form
     
     def form_valid(self, form):
@@ -1368,7 +1422,7 @@ class RentChargeCreateViewWeb(LoginRequiredMixin, CreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         tenant_queryset = Tenant.objects.filter(
-            house__user=self.request.user
+            house__flat_building__in=accessible_buildings(self.request.user, "finance")
         )
         form.fields['tenant'].queryset = tenant_queryset
 
@@ -1408,7 +1462,7 @@ class RentChargeDetailViewWeb(LoginRequiredMixin, DetailView):
     context_object_name = 'rentcharge'
     
     def get_queryset(self):
-        return RentCharge.objects.filter(tenant__house__user=self.request.user)
+        return RentCharge.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1423,7 +1477,7 @@ class RentChargeListViewWeb(LoginRequiredMixin, ListView):
 
     # display only rent charges for current user
     def get_queryset(self):
-        queryset = RentCharge.objects.filter(tenant__house__user=self.request.user)
+        queryset = RentCharge.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         tenant_id = self.request.GET.get("tenant")
         if tenant_id:
             queryset = queryset.filter(tenant_id=tenant_id)
@@ -1431,7 +1485,7 @@ class RentChargeListViewWeb(LoginRequiredMixin, ListView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['tenants'] = Tenant.objects.filter(house__user=self.request.user)
+        context['tenants'] = Tenant.objects.filter(house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         return context
 
 
@@ -1442,12 +1496,12 @@ class RentChargeUpdateViewWeb(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('rent_charge_list')
     
     def get_queryset(self):
-        return RentCharge.objects.filter(tenant__house__user=self.request.user)
+        return RentCharge.objects.filter(tenant__house__flat_building__in=accessible_buildings(self.request.user, "finance"))
     
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         # Only show user's tenants
-        form.fields['tenant'].queryset = Tenant.objects.filter(house__user=self.request.user)
+        form.fields['tenant'].queryset = Tenant.objects.filter(house__flat_building__in=accessible_buildings(self.request.user, "finance"))
         return form
     
     def form_valid(self, form):
@@ -1473,7 +1527,7 @@ def bulk_create_rent_charges(request):
 
     # Filter by current user
     active_tenants = Tenant.objects.filter(
-        house__user=request.user, 
+        house__flat_building__in=accessible_buildings(request.user, "finance"),
         is_active=True,
         house__isnull=False  # Only tenants with houses
     ).select_related("house")
@@ -1541,7 +1595,10 @@ def bulk_create_rent_charges(request):
         with transaction.atomic():
             for tenant_id in tenant_ids:
                 try:
-                    tenant = Tenant.objects.get(id=tenant_id, house__user=request.user)
+                    tenant = Tenant.objects.get(
+                        id=tenant_id,
+                        house__flat_building__in=accessible_buildings(request.user, "finance"),
+                    )
                     
                     # Check if already exists
                     if RentCharge.objects.filter(
@@ -1618,7 +1675,7 @@ def send_rent_reminders(request):
         
         # Get all active tenants with SMS enabled
         active_tenants = Tenant.objects.filter(
-            house__user=request.user,
+            house__flat_building__in=accessible_buildings(request.user, "finance"),
             is_active=True, 
             sms_notifications=True
         )
@@ -1653,7 +1710,7 @@ def send_rent_reminders(request):
     tenants_to_remind = []
     
     active_tenants = Tenant.objects.filter(
-        house__user=request.user,
+        house__flat_building__in=accessible_buildings(request.user, "finance"),
         is_active=True, 
         sms_notifications=True
     )
@@ -1774,9 +1831,9 @@ def expense_delete(request, pk):
 @login_required
 def issue_bids(request, issue_id):
     """View all bids on a specific issue"""
-    issue = get_object_or_404(Issue, pk=issue_id, tenant__house__user=request.user)
+    issue = get_object_or_404(Issue, pk=issue_id, tenant__house__flat_building__in=accessible_buildings(request.user, "maintenance"))
     bids = MaintenanceBid.objects.filter(issue=issue).select_related(
-        "worker", "worker__user"
+        "worker", "worker__user", "issue__work_order", "issue__work_order__worker"
     ).order_by("amount")  # lowest first
 
     context = {
@@ -1791,7 +1848,7 @@ def issue_bids(request, issue_id):
 def accept_bid(request, bid_id):
     """Landlord accepts a bid"""
     bid = get_object_or_404(
-        MaintenanceBid, pk=bid_id, issue__tenant__house__user=request.user, status="pending"
+        MaintenanceBid, pk=bid_id, issue__tenant__house__flat_building__in=accessible_buildings(request.user, "maintenance"), status="pending"
     )
     bid.accept()
     messages.success(
@@ -1866,7 +1923,7 @@ def house_image_delete(request, house_pk, image_pk):
 def reject_bid(request, bid_id):
     """Landlord rejects a bid"""
     bid = get_object_or_404(
-        MaintenanceBid, pk=bid_id, issue__tenant__house__user=request.user, status="pending"
+        MaintenanceBid, pk=bid_id, issue__tenant__house__flat_building__in=accessible_buildings(request.user, "maintenance"), status="pending"
     )
     bid.reject()
     messages.info(request, f"Bid by {bid.worker.full_name} rejected.")

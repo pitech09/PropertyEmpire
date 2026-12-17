@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Add worker · PropertyEmpire{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Add a <span>worker</span></h1><p class="text-muted">{{ building.building_name }} · {{ building.address }}</p></div><a href="{% url 'management_assignments' %}" class="btn btn-secondary">Back to team</a></div>
+<div class="card form-card" style="max-width:620px;"><h2 class="card-title">Assign a maintenance worker</h2><p class="text-muted">The worker must already have a worker account. They will only see maintenance issues for properties you manage.</p><form method="post" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}{% for field in form %}<div class="form-group"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-help">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}</div>{% endfor %}<button class="btn btn-primary" type="submit">Assign worker</button></form></div>
+{% endblock %}

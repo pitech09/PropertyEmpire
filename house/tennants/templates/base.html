@@ -39,6 +39,19 @@
             box-sizing: border-box;
         }
 
+        /* Screen-reader only utility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
         body {
             font-family: 'Space Grotesk', sans-serif;
             background: var(--dark);
@@ -88,7 +101,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-image: 
+            background-image:
                 linear-gradient(rgba(220, 241, 28, 0.02) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(220, 241, 28, 0.02) 1px, transparent 1px);
             background-size: 50px 50px;
@@ -551,6 +564,32 @@
             color: var(--text-muted);
         }
 
+        .card form input:not([type="hidden"]):not(.form-control),
+        .card form select:not(.form-control),
+        .card form textarea:not(.form-control) {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            background: var(--dark-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font: inherit;
+        }
+
+        .card form input:not([type="hidden"]):not(.form-control):focus,
+        .card form select:not(.form-control):focus,
+        .card form textarea:not(.form-control):focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .form-help { display: block; margin-top: 0.4rem; color: var(--text-muted); font-size: 0.82rem; }
+        .form-error { margin-top: 0.35rem; color: var(--danger); font-size: 0.82rem; }
+        .checklist-form { display: flex; gap: 1rem; align-items: center; margin: 0.8rem 0; flex-wrap: wrap; }
+        .checklist-label { flex: 1 1 180px; }
+        .checklist-form .form-control { flex: 1 1 180px; min-width: 0; }
+
         select.form-control {
             cursor: pointer;
             appearance: none;
@@ -1000,21 +1039,19 @@
                 font-size: 0.8rem;
             }
         }
-/* ============================================================
-   PROPERTY EMPIRE — REDESIGNED THEME (light, clean, card-based)
-   Redeclares the :root palette + overrides legacy neon rules so caution
-   entire app inherits a modern, Facebook-inspired look with zero markup
-   changes. Applied last so these rules win by source order.
-   ============================================================ */
+
+        /* ============================================================
+           PROPERTY EMPIRE — REDESIGNED THEME (light, clean, card-based)
+           ============================================================ */
         :root {
-            --primary: #1877f2;            /* Facebook blue */
+            --primary: #1877f2;
             --primary-glow: rgba(24, 118, 242, 0.14);
-            --secondary: #0b5fe5;         /* deeper blue for accents */
+            --secondary: #0b5fe5;
             --blue: #1877f2;
-            --dark: #f0f2f5;               /* page background — light gray */
-            --dark-elevated: #ffffff;       /* inputs / raised surfaces */
-            --dark-card: #ffffff;           /* card surface */
-            --dark-card-hover: #f7f8fa;     /* card/tile hover */
+            --dark: #f0f2f5;
+            --dark-elevated: #ffffff;
+            --dark-card: #ffffff;
+            --dark-card-hover: #f7f8fa;
             --text: #050505;
             --text-secondary: #65676b;
             --text-muted: #8a8d91;
@@ -1025,7 +1062,6 @@
             --warning: #b45309;
         }
 
-        /* System-native font stack for readability & consistency */
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                 'Helvetica Neue', Arial, sans-serif;
@@ -1037,7 +1073,6 @@
             margin: 0 auto;
         }
 
-        /* Keep a whisper of blue in the background; drop the neon accents */
         .bg-pattern::before { background: radial-gradient(circle, rgba(24,118,242,0.08) 0%, transparent 70%); }
         .bg-pattern::after  { background: radial-gradient(circle, rgba(24,118,242,0.05) 0%, transparent 70%); }
         .grid-bg {
@@ -1046,7 +1081,6 @@
                 linear-gradient(90deg, rgba(24,118,242,0.035) 1px, transparent 1px);
         }
 
-        /* Top nav — frosted white bar with clean separation */
         .navbar {
             background: rgba(255,255,255,0.88);
             border-bottom: 1px solid var(--border);
@@ -1070,17 +1104,16 @@
         .btn-logout { color: var(--danger); border-color: rgba(217,48,37,0.4); background: transparent; }
         .btn-logout:hover { background: rgba(217,48,37,0.08); }
 
-        /* Buttons — solid primary, ghost secondary, clear press feedback */
-        .btn { border-radius: 8px; font-weight:  600; }
+        .btn { border-radius: 8px; font-weight: 600; }
         .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 6px 16px var(--primary-glow); }
-        .btn-primary:hover { background: var(--secondary); transform: translateY(-1px); box-shadow:  0 10px 22px var(--primary-glow); }
+        .btn-primary:hover { background: var(--secondary); transform: translateY(-1px); box-shadow: 0 10px 22px var(--primary-glow); }
         .btn-primary:active { transform: translateY(1px) scale(0.99); }
         .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
         .btn-secondary:hover { background: #f0f2f5; border-color: var(--border); color: var(--primary); }
         .btn-secondary:active { transform: translateY(1px) scale(0.99); }
         .btn-danger { background: var(--danger); color: #fff; }
         .btn-danger:hover { background: var(--danger-hover); transform: translateY(-1px); }
-/* Cards — light surfaces, subtle borders, gentle elevation */
+
         .card { background: var(--dark-card); border: 1px solid var(--border);
             border-radius: 12px; padding: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
         .card:hover { border-color: #d8dbe0; box-shadow: 0 8px 28px rgba(0,0,0,0.09); }
@@ -1088,7 +1121,6 @@
         .card-header { border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; padding-bottom: 1rem; }
         .card-title { color: var(--text); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
 
-        /* Stats — clean cards with colored accent chips */
         .stat-card { background: var(--dark-card); border: 1px solid var(--border);
             border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
         .stat-card:hover { border-color: #d8dbe0; box-shadow: 0 10px 26px rgba(0,0,0,0.10); transform: translateY(-3px); }
@@ -1099,7 +1131,6 @@
             -webkit-text-fill-color: transparent; color: var(--primary); }
         .stat-label { color: var(--text-muted); font-weight: 600; }
 
-        /* Tables — padded rows, clear row separators */
         .table-container { border: 1px solid var(--border); border-radius: 10px; background: #fff; }
         .table-container table { margin: 0; }
         th { color: var(--text-secondary); background: #f7f8fa; font-weight: 600; font-size: 0.75rem;
@@ -1109,13 +1140,11 @@
         tr:last-child td { border-bottom: none; }
         tr:hover td { background: #f7f8fa; }
 
-        /* Forms — consistent fields with clear focus ring */
         .form-control { background: #fff; border-color: var(--border); border-radius: 8px; color: var(--text); }
         .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
         .form-label { color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; }
         select.form-control { color: var(--text); }
 
-        /* Alerts & badges — soft tints, WCAG-AA text */
         .alert { border-radius: 8px; font-weight: 500; }
         .alert-success { background: rgba(26,143,78,0.10); border-color: rgba(26,143,78,0.25); color: #0f6b3a; }
         .alert-error   { background: rgba(217,48,37,0.10); border-color: rgba(217,48,37,0.25); color: var(--danger); }
@@ -1126,7 +1155,6 @@
         .badge-danger  { background: rgba(217,48,37,0.12); border-color: rgba(217,48,37,0.25); color: var(--danger); }
         .badge-info     { background: rgba(24,118,242,0.12); border-color: rgba(24,118,242,0.25); color: var(--primary); }
 
-        /* Detail, breadcrumb, filters */
         .detail-item { background: #fff; border: 1px solid var(--border); border-radius: 8px; }
         .detail-value { color: var(--text); }
         .breadcrumb a:hover { color: var(--primary); }
@@ -1135,22 +1163,18 @@
         .btn-icon:hover { border-color: var(--primary); color: var(--primary); background: #f0f6ff; }
         .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); }
 
-        /* Empty states */
         .empty-state-icon { color: var(--text-muted); opacity: 0.4; }
         .empty-state h3 { color: var(--text-secondary); }
 
-        /* Modal */
         .btn-help { background: #fff; border-color: var(--border); color: var(--text-secondary); }
         .btn-help:hover { border-color: var(--primary); color: var(--primary); background: #f0f6ff; }
         .help-modal-content { background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
         .help-modal-body { color: var(--text-secondary); }
         .help-modal-body p strong { color: var(--text); }
 
-        /* Page header */
         .page-title { color: var(--text); }
         .page-header { margin-bottom: 1.5rem; }
 
-        /* Accessibility: consistent, visible focus + touch feedback */
         :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 
         /* Mobile-first application shell */
@@ -1249,12 +1273,12 @@
         }
     </style>
 </head>
-<body>
-    <!-- Background Effects -->
+<body class="{% block body_class %}{% endblock %}">
+    {% block bg_decor %}
     <div class="bg-pattern"></div>
     <div class="grid-bg"></div>
+    {% endblock %}
 
-    <!-- Full-page Loading Spinner -->
     <div id="page-loader" class="active">
         <div class="spinner-logo">Property<span>Empire</span></div>
         <div class="spinner-ring"></div>
@@ -1268,10 +1292,10 @@
         </div>
     </div>
 
+    {% block navbar %}
     <nav class="navbar">
         <div class="navbar-container">
-            <a href="{% if request.user.is_staff or request.user.is_superuser %}{% url 'owner_dashboard' %}{% elif request.user.tenant_set.exists %}{% url 'tenant_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}" class="navbar-brand">
-
+            <a href="{% if request.user.is_staff or request.user.is_superuser %}{% url 'owner_dashboard' %}{% elif account_role == 'tenant' %}{% url 'tenant_dashboard' %}{% elif account_role == 'worker' %}{% url 'worker_dashboard' %}{% elif account_role == 'manager' %}{% url 'manager_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}" class="navbar-brand">
                 <span class="brand-text">Property<span>Empire</span></span>
             </a>
             <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-controls="navbarMenu" aria-expanded="false" aria-label="Open navigation menu">
@@ -1289,19 +1313,20 @@
                 <li><a href="{% url 'report_issue' %}" class="nav-link {% if request.resolver_match.url_name == 'report_issue' %}active{% endif %}">Report Issue</a></li>
                 {% elif request.user.worker_profile %}
                 <li><a href="{% url 'worker_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'worker_dashboard' %}active{% endif %}">Dashboard</a></li>
-
                 {% else %}
-                <li><a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
+                <li><a href="{% if account_role == 'manager' %}{% url 'manager_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'manager_dashboard' %}active{% endif %}">{% if account_role == 'manager' %}Manager dashboard{% else %}Dashboard{% endif %}</a></li>
                 <li><a href="{% url 'landlord_financial_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'landlord_financial_dashboard' %}active{% endif %}">Financials</a></li>
                 <li><a href="{% url 'building_list' %}" class="nav-link {% if 'building' in request.resolver_match.url_name %}active{% endif %}">Buildings</a></li>
                 <li><a href="{% url 'house_list' %}" class="nav-link {% if 'house' in request.resolver_match.url_name %}active{% endif %}">Houses</a></li>
                 <li><a href="{% url 'tenant_list' %}" class="nav-link {% if 'tenant' in request.resolver_match.url_name %}active{% endif %}">Tenants</a></li>
                 <li><a href="{% url 'rent_charge_list' %}" class="nav-link {% if 'rent_charge' in request.resolver_match.url_name %}active{% endif %}">Charges</a></li>
                 <li><a href="{% url 'payment_list' %}" class="nav-link {% if 'payment' in request.resolver_match.url_name and 'payment_request' not in request.resolver_match.url_name %}active{% endif %}">Payments</a></li>
-                <li><a href="{% url 'payment_request_list' %}" class="nav-link {% if 'payment_request' in request.resolver_match.url_name %}active{% endif %}">Requests</a></li>
+                <li><a href="{% url 'payment_request_list' %}" class="nav-link {% if 'payment_request' in request.resolver_match.url_name %}active{% endif %}">Requests {% if pending_payment_request_count %}<span class="nav-count">{{ pending_payment_request_count }}</span>{% endif %}</a></li>
                 <li><a href="{% url 'expense_list' %}" class="nav-link {% if 'expense' in request.resolver_match.url_name %}active{% endif %}">Expenses</a></li>
-                <li><a href="{% url 'issue_list' %}" class="nav-link {% if 'issue' in request.resolver_match.url_name %}active{% endif %}">Issues</a></li>
-                <li><a href="{% url 'worker_register' %}" class="nav-link">Hire Workers</a></li>
+                <li><a href="{% url 'issue_list' %}" class="nav-link {% if 'issue' in request.resolver_match.url_name %}active{% endif %}">Issues {% if open_maintenance_count %}<span class="nav-count">{{ open_maintenance_count }}</span>{% endif %}</a></li>
+                <li><a href="{% url 'rental_application_list' %}" class="nav-link {% if 'application' in request.resolver_match.url_name %}active{% endif %}">Applications {% if pending_application_count %}<span class="nav-count">{{ pending_application_count }}</span>{% endif %}</a></li>
+                <li><a href="{% url 'showing_request_list' %}" class="nav-link {% if 'showing_request' in request.resolver_match.url_name %}active{% endif %}">Showings</a></li>
+                <li><a href="{% url 'management_assignments' %}" class="nav-link {% if 'management_' in request.resolver_match.url_name or request.resolver_match.url_name == 'invite_manager' %}active{% endif %}">Team</a></li>
                 {% endif %}
             </ul>
 
@@ -1318,8 +1343,9 @@
             </div>
         </div>
     </nav>
+    {% endblock %}
 
-    <main class="main-content">
+    <main class="{% block main_class %}main-content{% endblock %}">
         {% if messages %}
         <div class="messages">
             {% for message in messages %}
@@ -1332,7 +1358,11 @@
 
         {% block content %}{% endblock %}
     </main>
+
+    {% block footer %}{% endblock %}
+
     {% block extra_js %}{% endblock %}
+
     <script>
         (function () {
             var toggle = document.getElementById('mobileNavToggle');
@@ -1355,14 +1385,13 @@
             });
         }());
     </script>
-    <!-- Loading Spinner Script -->
+
     <script>
         (function() {
             'use strict';
 
             const loader = document.getElementById('page-loader');
 
-            // Hide loader on page load with a smooth fade
             function hideLoader() {
                 if (loader) {
                     loader.classList.add('fade-out');
@@ -1373,7 +1402,6 @@
                 }
             }
 
-            // Show loader on navigation
             function showLoader() {
                 if (loader) {
                     loader.style.display = 'flex';
@@ -1382,16 +1410,14 @@
                 }
             }
 
-            // Intercept all navigation link clicks
             document.addEventListener('click', function(e) {
                 var target = e.target.closest('a');
                 if (!target) return;
 
-                // Skip external links, anchors, and links with download/JS
                 var href = target.getAttribute('href');
-                if (!href || 
-                    href.startsWith('#') || 
-                    href.startsWith('javascript:') || 
+                if (!href ||
+                    href.startsWith('#') ||
+                    href.startsWith('javascript:') ||
                     href.startsWith('mailto:') ||
                     href.startsWith('tel:') ||
                     target.hasAttribute('download') ||
@@ -1400,23 +1426,19 @@
                     return;
                 }
 
-                // Skip links that are only hash changes on the same page
                 var currentPath = window.location.pathname + window.location.search;
                 var linkPath = new URL(href, window.location.origin).pathname + new URL(href, window.location.origin).search;
                 if (currentPath !== linkPath) {
-                    // Show loader immediately for page navigation
                     showLoader();
                 }
-            }, true); // use capture phase to get clicks early
+            }, true);
 
-            // Hide loader once the page is fully loaded
             if (document.readyState === 'complete') {
                 hideLoader();
             } else {
                 window.addEventListener('load', hideLoader);
-                // Fallback: also hide when DOM is ready if load takes too long
                 document.addEventListener('DOMContentLoaded', function() {
-                    setTimeout(hideLoader, 5000); // max 5s fallback
+                    setTimeout(hideLoader, 5000);
                 });
             }
         })();

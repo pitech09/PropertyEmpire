@@ -18,6 +18,7 @@
                     <th>Est. Days</th>
                     <th>Status</th>
                     <th>Submitted</th>
+                    <th>Completion</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -30,6 +31,13 @@
                     <td>{{ bid.estimated_days }} day{{ bid.estimated_days|pluralize }}</td>
                     <td><span class="badge {% if bid.status == 'accepted' %}badge-success{% elif bid.status == 'rejected' %}badge-danger{% elif bid.status == 'completed' %}badge-info{% elif bid.status == 'withdrawn' %}badge-warning{% else %}badge-warning{% endif %}">{{ bid.get_status_display }}</span></td>
                     <td>{{ bid.submitted_at|date:"M d, Y" }}</td>
+                    <td>
+                        {% if bid.issue.work_order and bid.status == 'accepted' and bid.issue.work_order.status != 'completed' and bid.issue.work_order.status != 'cancelled' %}
+                        <a href="{% url 'worker_submit_completion' bid.issue.work_order.pk %}" class="btn btn-primary btn-sm">Submit proof</a>
+                        {% elif bid.issue.work_order.status == 'pending_review' %}<span class="badge badge-warning">Awaiting review</span>
+                        {% elif bid.issue.work_order.status == 'completed' %}<span class="badge badge-success">Completed</span>
+                        {% else %}<span style="color: var(--text-muted);">-</span>{% endif %}
+                    </td>
                     <td>
                         {% if bid.status == 'pending' %}
                         <form method="post" action="{% url 'worker_withdraw_bid' bid.pk %}" style="display: inline;">

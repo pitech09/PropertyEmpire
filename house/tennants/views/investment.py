@@ -4,11 +4,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
 
 from tennants.forms import PropertyValuationForm
 from tennants.models import PropertyValuation
-from tennants.services.investment_metrics import portfolio_metrics
+from tennants.services.investment_metrics import portfolio_metrics, property_metrics, AUTOMATED_CAP_RATE
 from tennants.services.property_access import accessible_buildings
 
 
@@ -45,6 +46,31 @@ def valuation_create(request, building_pk):
 
 
 @login_required
+@require_POST
+def automated_valuation_create(request, building_pk):
+    building = get_object_or_404(accessible_buildings(request.user, "finance"), pk=building_pk)
+    metrics = property_metrics(building)
+    if metrics["automated_value"] is None:
+        messages.error(request, "An automated estimate needs positive annual NOI. Add active rent and expense data first.")
+        return redirect("investment_dashboard")
+
+    valuation = PropertyValuation.objects.create(
+        building=building,
+        value=metrics["automated_value"],
+        valuation_date=timezone.localdate(),
+        source="Automated estimate",
+        notes=(
+            f"Income-capitalization estimate using annual NOI of M{metrics['annual_noi']:,.2f} "
+            f"and an {AUTOMATED_CAP_RATE:.0%} cap rate. Review against local comparables before relying on it."
+        ),
+        is_verified=False,
+        created_by=request.user,
+    )
+    messages.success(request, f"Automated estimate of M{valuation.value:,.2f} recorded for {building.building_name}.")
+    return redirect("investment_dashboard")
+
+
+@login_required
 @require_GET
 def export_investment_csv(request):
     portfolio = portfolio_metrics(request.user, _selected_building_ids(request, request.user))
@@ -56,7 +82,7 @@ def export_investment_csv(request):
         writer.writerow([
             row["building"].building_name, row["total_units"], row["occupied_units"], row["occupancy_rate"],
             row["current_monthly_rent"], row["total_collected"], row["total_outstanding"], row["effective_expenses"],
-            row["annual_gross_income"], row["annual_noi"], row["property_value"] or "", row["gross_yield"], row["net_yield"],
+            row["annual_gross_income"], row["annual_noi"], row["reported_value"] or "", row["gross_yield"], row["net_yield"],
         ])
     return response
 
@@ -78,7 +104,7 @@ def export_investment_xlsx(request):
         sheet.append([
             row["building"].building_name, row["total_units"], row["occupied_units"], row["occupancy_rate"],
             float(row["current_monthly_rent"]), float(row["total_collected"]), float(row["total_outstanding"]), float(row["effective_expenses"]),
-            float(row["annual_gross_income"]), float(row["annual_noi"]), float(row["property_value"] or 0), row["gross_yield"], row["net_yield"],
+            float(row["annual_gross_income"]), float(row["annual_noi"]), float(row["reported_value"] or 0), row["gross_yield"], row["net_yield"],
         ])
     for cell in sheet[1]:
         cell.font = cell.font.copy(bold=True)

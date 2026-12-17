@@ -1,17 +1,15 @@
 {% extends "base.html" %}
-
-{% block title %}Property Assignments - PropertyEmpire{% endblock %}
-
+{% block title %}Property team · PropertyEmpire{% endblock %}
+{% block extra_head %}
+<style>
+.team-shell{max-width:1100px;margin:0 auto}.team-hero{margin-bottom:24px}.eyebrow{margin:0 0 7px;color:var(--primary);font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.team-hero h1{margin:0;font-size:clamp(1.7rem,3vw,2.35rem)}.team-hero p{margin:7px 0 0;color:var(--text-secondary)}.team-card{overflow:hidden;margin-bottom:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 8px 24px rgba(31,42,36,.05)}.team-card-header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px 20px;border-bottom:1px solid var(--border)}.team-card-header h2{margin:0;font-size:1.05rem}.muted{color:var(--text-secondary);font-size:.82rem}.team-row{display:grid;grid-template-columns:minmax(200px,1.4fr) .8fr auto;gap:18px;align-items:center;padding:16px 20px;border-top:1px solid var(--border)}.team-row:first-of-type{border-top:0}.team-status{display:inline-flex;width:max-content;padding:5px 10px;border-radius:999px;color:#805d18;background:#fff5d9;font-size:.74rem;font-weight:750}.pending-row{background:#fffdf7}.empty-team{padding:24px 20px;color:var(--text-secondary)}.invite-grid{padding:16px 20px}.invite-item{padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#fffdf7}.invite-item strong{display:block;margin-bottom:3px}@media(max-width:700px){.team-hero{align-items:flex-start;flex-direction:column}.team-row{grid-template-columns:1fr;gap:8px}}
+</style>
+{% endblock %}
 {% block content %}
-<div class="page-header"><div><h1 class="page-title">Property <span>Assignments</span></h1><p class="text-muted">Invite managers and revoke access without changing legal ownership.</p></div></div>
-<div class="card"><div class="card-header"><h2 class="card-title">Your properties</h2></div>
-{% for building in buildings %}<div class="card" style="margin:1rem;">
-    <div class="card-header"><h3>{{ building.building_name }}</h3><a href="{% url 'invite_manager' building.pk %}" class="btn btn-primary btn-sm">Invite manager</a></div>
-    {% for assignment in assignments %}{% if assignment.building_id == building.id %}<div class="detail-grid">
-        <div><strong>{{ assignment.manager.get_full_name|default:assignment.manager.username }}</strong><br><span class="text-muted">{{ assignment.manager.email }}</span></div>
-        <div>{{ assignment.get_status_display }}</div>
-        <div>{% if assignment.status != 'revoked' %}<form method="post" action="{% url 'revoke_assignment' assignment.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Revoke</button></form>{% endif %}</div>
-    </div>{% endif %}{% empty %}<p class="text-muted">No managers assigned.</p>{% endfor %}
-</div>{% empty %}<div class="empty-state"><h3>No owned properties</h3><p>Create a building first.</p></div>{% endfor %}
-</div>
+<main class="team-shell"><header class="team-hero"><p class="eyebrow">Property operations</p><h1>Your property team</h1><p>Invite trusted managers and control what they can manage.</p></header>
+{% for building in buildings %}<section class="team-card"><div class="team-card-header"><div><h2>{{ building.building_name }}</h2><span class="muted">{{ building.address }}</span></div><div>{% if building.can_invite_manager %}<a href="{% url 'invite_manager' building.pk %}" class="btn btn-primary btn-sm">Invite manager</a>{% endif %}{% if building.can_invite_staff %}<a href="{% url 'invite_staff' building.pk %}" class="btn btn-secondary btn-sm">Add staff</a><a href="{% url 'assign_worker' building.pk %}" class="btn btn-secondary btn-sm">Add worker</a>{% endif %}</div></div>
+{% for invitation in invitations %}{% if invitation.building_id == building.id %}<div class="invite-grid"><div class="invite-item"><strong>{{ invitation.invited_email }}</strong><span class="muted">Invitation pending · expires {{ invitation.expires_at|date:"d M Y" }}</span></div></div>{% endif %}{% endfor %}
+{% for assignment in assignments %}{% if assignment.building_id == building.id %}<div class="team-row"><div><strong>{{ assignment.manager.get_full_name|default:assignment.manager.username }}</strong><br><span class="muted">{{ assignment.manager.email }}</span></div><div><span class="team-status">{{ assignment.get_assignment_type_display }} · {{ assignment.get_status_display }}</span></div><div>{% if assignment.status != 'revoked' %}<form method="post" action="{% url 'revoke_assignment' assignment.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Revoke access</button></form>{% endif %}</div></div>{% endif %}{% empty %}<div class="empty-team">No team members assigned yet. Use an invite option above to add one.</div>{% endfor %}
+{% for worker_assignment in worker_assignments %}{% if worker_assignment.building_id == building.id %}<div class="team-row"><div><strong>{{ worker_assignment.worker.full_name }}</strong><br><span class="muted">{{ worker_assignment.worker.email }} · {{ worker_assignment.worker.skills }}</span></div><div><span class="team-status">Worker · Active</span></div><div><form method="post" action="{% url 'revoke_worker_assignment' worker_assignment.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Revoke access</button></form></div></div>{% endif %}{% endfor %}
+</section>{% empty %}<section class="team-card"><div class="empty-team">No owned properties are available for team management.</div></section>{% endfor %}</main>
 {% endblock %}

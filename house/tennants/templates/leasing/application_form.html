@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Rental application · PropertyEmpire{% endblock %}
+
+{% block extra_head %}
+<style>
+    :root:root { --apply-bg:#FAF8F5; --apply-surface:#fff; --apply-primary:#3D6B5E; --apply-dark:#2E5449; --apply-text:#1F2A24; --apply-soft:#5C6B63; --apply-border:#E3DDD3; --apply-danger:#B44A3D; }
+    body.landing > .navbar { display:none !important; }
+    body.landing { background:var(--apply-bg); color:var(--apply-text); padding:24px; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .application-shell { width:min(1080px,100%); margin:0 auto; }
+    .application-back { display:inline-flex; gap:6px; align-items:center; margin-bottom:20px; color:var(--apply-soft); font-size:.88rem; text-decoration:none; }
+    .application-back:hover { color:var(--apply-primary); }
+    .application-grid { display:grid; grid-template-columns:5fr 7fr; gap:24px; align-items:stretch; }
+    .application-panel { position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; min-height:620px; padding:44px 40px; color:#fff; background:var(--apply-primary); border-radius:16px; }
+    .application-panel:after { position:absolute; right:-120px; bottom:-120px; width:320px; height:320px; border:44px solid rgba(255,255,255,.06); border-radius:50%; content:""; }
+    .application-mark { display:inline-grid; width:40px; height:40px; place-items:center; margin-bottom:32px; background:rgba(255,255,255,.14); border-radius:10px; font-size:.76rem; font-weight:700; }
+    .application-panel h1 { margin:0 0 16px; font-size:clamp(1.8rem,3vw,2.35rem); line-height:1.12; letter-spacing:-.03em; }
+    .application-panel h1 span { display:block; color:#E8DBC4; font-family:Georgia,serif; font-style:italic; font-weight:400; }
+    .application-lead { max-width:320px; margin:0 0 28px; color:rgba(255,255,255,.82); font-size:.95rem; }
+    .application-benefits { display:flex; flex-direction:column; gap:13px; margin:0; padding:0; list-style:none; }
+    .application-benefits li { display:flex; gap:12px; color:rgba(255,255,255,.92); font-size:.9rem; }
+    .application-benefits li:before { flex:none; width:6px; height:6px; margin-top:8px; border-radius:50%; background:#C8A97E; content:""; }
+    .application-context { position:relative; z-index:1; padding-top:22px; border-top:1px solid rgba(255,255,255,.16); }
+    .application-context-label { margin-bottom:6px; color:rgba(255,255,255,.68); font-size:.68rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; }
+    .application-context-value { color:#fff; font-size:.95rem; font-weight:600; }
+    .application-context-address { margin-top:4px; color:rgba(255,255,255,.75); font-size:.85rem; }
+    .application-card { padding:40px; background:var(--apply-surface); border:1px solid var(--apply-border); border-radius:16px; }
+    .application-card h2 { margin:0 0 6px; font-size:1.4rem; letter-spacing:-.02em; }
+    .application-card-intro { margin:0 0 24px; color:var(--apply-soft); font-size:.9rem; }
+    .application-fields p { margin:0 0 16px; }
+    .application-fields label { display:block; margin-bottom:6px; color:var(--apply-text); font-size:.85rem; font-weight:600; }
+    .application-fields input:not([type=checkbox]),.application-fields textarea,.application-fields select { width:100%; padding:11px 14px; color:var(--apply-text); background:#fff; border:1px solid #D2CABB; border-radius:8px; font:inherit; line-height:1.5; }
+    .application-fields input:focus,.application-fields textarea:focus,.application-fields select:focus { outline:0; border-color:var(--apply-primary); box-shadow:0 0 0 3px rgba(61,107,94,.14); }
+    .application-fields textarea { min-height:100px; resize:vertical; }
+    .application-fields .helptext { display:block; margin-top:6px; color:var(--apply-soft); font-size:.78rem; }
+    .application-fields .errorlist { margin:6px 0 0; padding:0; color:var(--apply-danger); list-style:none; font-size:.8rem; }
+    .application-submit { width:100%; margin-top:8px; padding:13px 20px; color:#fff; background:var(--apply-primary); border:0; border-radius:8px; font:inherit; font-weight:700; cursor:pointer; }
+    .application-submit:hover { background:var(--apply-dark); }
+    .application-foot { margin:22px 0 0; color:var(--apply-soft); text-align:center; font-size:.88rem; }
+    .application-foot a { color:var(--apply-primary); font-weight:600; text-decoration:none; }
+    .application-foot a:hover { text-decoration:underline; }
+    .application-error { margin-bottom:16px; padding:10px 14px; color:var(--apply-danger); background:#FBEDEB; border:1px solid rgba(180,74,61,.25); border-radius:8px; font-size:.88rem; }
+    @media (max-width:900px) { .application-grid { grid-template-columns:1fr; } .application-panel { display:none; } }
+    @media (max-width:600px) { body.landing { padding:16px; } .application-card { padding:24px; } .application-fields input:not([type=checkbox]),.application-fields textarea,.application-fields select { min-height:46px; font-size:16px; } }
+</style>
+{% endblock %}
+
+{% block body_class %}landing{% endblock %}
+{% block bg_decor %}{% endblock %}
+{% block navbar %}{% endblock %}
+{% block main_class %}landing-main{% endblock %}
+
+{% block content %}
+<div class="application-shell">
+    <a class="application-back" href="{% url 'public_house_detail' house.pk %}">← Back to property</a>
+    <div class="application-grid">
+        <aside class="application-panel" aria-hidden="true">
+            <div>
+                <span class="application-mark">PE</span>
+                <h1>Take the next<br><span>step home.</span></h1>
+                <p class="application-lead">Tell the landlord a little about yourself and your move-in plans.</p>
+                <ul class="application-benefits">
+                    <li>Your application goes directly to the property team</li>
+                    <li>You can request a showing for this home</li>
+                    <li>Approved applicants move into a draft lease workflow</li>
+                </ul>
+            </div>
+            <div class="application-context">
+                <div class="application-context-label">Applying for</div>
+                <div class="application-context-value">{{ house.flat_building.building_name }} · House {{ house.house_number }}</div>
+                <div class="application-context-address">{{ house.flat_building.address }}</div>
+            </div>
+        </aside>
+
+        <section class="application-card" aria-labelledby="application-title">
+            <h2 id="application-title">Apply to rent</h2>
+            <p class="application-card-intro">{{ house.flat_building.building_name }} · House {{ house.house_number }}. Complete the details below to start the conversation.</p>
+            {% if form.non_field_errors %}<div class="application-error">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>{% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="application-fields">{{ form.as_p }}</div>
+                <button type="submit" class="application-submit">Submit application</button>
+            </form>
+            <p class="application-foot">Want to see it first? <a href="{% url 'showing_request_create' house.pk %}">Request a showing →</a></p>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var loader = document.getElementById('page-loader');
+    if (loader) { loader.classList.remove('active'); loader.style.display = 'none'; }
+})();
+</script>
+{% endblock %}

@@ -17,6 +17,9 @@ class FlatBuilding(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, blank=True, null=True)
     building_name = models.CharField(max_length=50)
     address = models.CharField(max_length=50)
+    country = models.CharField(max_length=80, blank=True)
+    region = models.CharField(max_length=100, blank=True, help_text="State, province, district, or region")
+    locality = models.CharField(max_length=100, blank=True, help_text="City, town, village, or locality")
     number_of_houses = models.IntegerField(default=0, db_index=True)
 
     @property
@@ -196,6 +199,8 @@ class Tenant(models.Model):
             raise ValidationError("Tenant full name is required")
         if not self.phone:
             raise ValidationError("Phone number is required")
+        if not self.id_number:
+            raise ValidationError("ID number is required")
         if self.id_number and Tenant.objects.exclude(pk=self.pk).filter(id_number=self.id_number).exists():
             raise ValidationError(f"ID number {self.id_number} is already in use")
 
@@ -641,10 +646,147 @@ class LeaseAcknowledgement(models.Model):
         return f"{self.lease_version} - {self.tenant} ({self.status})"
 
 
+class LeaseChecklistItem(models.Model):
+    STATUS_CHOICES = [("pending", "Pending"), ("completed", "Completed")]
+
+    lease = models.ForeignKey(Lease, on_delete=models.CASCADE, related_name="checklist_items")
+    label = models.CharField(max_length=180)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    notes = models.TextField(blank=True)
+    completed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def __str__(self):
+        return f"{self.lease.reference} - {self.label}"
+
+
+class LeaseRenewal(models.Model):
+    STATUS_CHOICES = [
+        ("requested", "Requested"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    lease = models.ForeignKey(Lease, on_delete=models.PROTECT, related_name="renewals")
+    proposed_start_date = models.DateField()
+    proposed_end_date = models.DateField()
+    proposed_rent = models.DecimalField(max_digits=12, decimal_places=2)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="requested", db_index=True)
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="lease_renewals_requested")
+    reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="lease_renewals_reviewed")
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def clean(self):
+        if self.proposed_end_date < self.proposed_start_date:
+            raise ValidationError("Renewal end date cannot precede the start date.")
+        if self.proposed_rent <= 0:
+            raise ValidationError({"proposed_rent": "Renewal rent must be greater than zero."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+class RentalApplication(models.Model):
+    STATUS_CHOICES = [
+        ("submitted", "Submitted"),
+        ("under_review", "Under review"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("withdrawn", "Withdrawn"),
+    ]
+
+    reference = models.CharField(max_length=32, unique=True, editable=False)
+    house = models.ForeignKey(House, on_delete=models.PROTECT, related_name="rental_applications")
+    applicant_user = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="rental_applications"
+    )
+    full_name = models.CharField(max_length=120)
+    email = models.EmailField()
+    phone = PhoneNumberField()
+    id_number = models.CharField(max_length=10, null=True, blank=True)
+    income_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    occupants = models.PositiveSmallIntegerField(default=1)
+    desired_move_in_date = models.DateField(null=True, blank=True)
+    lease_term_months = models.PositiveSmallIntegerField(default=12)
+    message = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="submitted", db_index=True)
+    decision_note = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="rental_applications_reviewed"
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    tenant = models.OneToOneField(
+        Tenant, on_delete=models.SET_NULL, null=True, blank=True, related_name="rental_application"
+    )
+    lease = models.OneToOneField(
+        Lease, on_delete=models.SET_NULL, null=True, blank=True, related_name="rental_application"
+    )
+
+    class Meta:
+        ordering = ("-submitted_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("house", "email"),
+                condition=models.Q(status__in=("submitted", "under_review", "approved")),
+                name="one_active_application_per_house_email",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = f"APP-{timezone.now():%Y%m%d}-{uuid.uuid4().hex[:8].upper()}"
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.reference} - {self.full_name}"
+
+
+class ShowingRequest(models.Model):
+    STATUS_CHOICES = [
+        ("requested", "Requested"),
+        ("confirmed", "Confirmed"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    house = models.ForeignKey(House, on_delete=models.PROTECT, null=True, blank=True, related_name="showing_requests")
+    application = models.ForeignKey(RentalApplication, on_delete=models.SET_NULL, null=True, blank=True, related_name="showings")
+    full_name = models.CharField(max_length=120, blank=True)
+    email = models.EmailField(blank=True)
+    phone = PhoneNumberField(blank=True)
+    requested_for = models.DateTimeField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="requested", db_index=True)
+    notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("requested_for", "-created_at")
+
+    def __str__(self):
+        subject = self.application.reference if self.application_id else self.full_name or self.email
+        return f"{subject} - {self.requested_for:%Y-%m-%d %H:%M}"
+
+
 class UserRole(models.Model):
     ROLE_CHOICES = [
         ("owner", "Property owner"),
         ("manager", "Property manager"),
+        ("staff", "Property staff"),
         ("tenant", "Tenant"),
         ("investor", "Investor"),
         ("institutional", "Institutional user"),
@@ -727,6 +869,7 @@ class PropertyOwnership(models.Model):
 
 
 class PropertyManagerAssignment(models.Model):
+    ASSIGNMENT_TYPES = [("manager", "Property manager"), ("staff", "Property staff")]
     STATUS_CHOICES = [
         ("pending", "Pending invitation"),
         ("accepted", "Accepted"),
@@ -736,6 +879,7 @@ class PropertyManagerAssignment(models.Model):
     building = models.ForeignKey(FlatBuilding, on_delete=models.CASCADE, related_name="manager_assignments")
     manager = models.ForeignKey(User, on_delete=models.PROTECT, related_name="property_assignments")
     invited_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="sent_property_assignments")
+    assignment_type = models.CharField(max_length=20, choices=ASSIGNMENT_TYPES, default="manager", db_index=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
     can_manage_property = models.BooleanField(default=True)
     can_manage_tenants = models.BooleanField(default=False)
@@ -758,6 +902,7 @@ class PropertyManagerAssignment(models.Model):
 
 
 class PropertyManagerInvitation(models.Model):
+    INVITATION_TYPES = [("manager", "Property manager"), ("staff", "Property staff")]
     STATUS_CHOICES = [
         ("pending", "Pending"),
         ("accepted", "Accepted"),
@@ -769,6 +914,7 @@ class PropertyManagerInvitation(models.Model):
     invited_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="manager_invitations_sent")
     invited_user = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="manager_invitations_received")
     invited_email = models.EmailField()
+    invitation_type = models.CharField(max_length=20, choices=INVITATION_TYPES, default="manager", db_index=True)
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
     expires_at = models.DateTimeField()
@@ -933,6 +1079,21 @@ class Payment(models.Model):
     
 class Issue(models.Model):
 
+    CATEGORY_CHOICES = [
+        ("plumbing", "Plumbing"),
+        ("electrical", "Electrical"),
+        ("structural", "Structural"),
+        ("appliance", "Appliance"),
+        ("security", "Security"),
+        ("other", "Other"),
+    ]
+    PRIORITY_CHOICES = [
+        ("low", "Low"),
+        ("normal", "Normal"),
+        ("high", "High"),
+        ("emergency", "Emergency"),
+    ]
+
     STATUS_CHOICES = [
         ("pending", "Pending"),
         ("approved", "Approved"),
@@ -943,6 +1104,10 @@ class Issue(models.Model):
     tenant = models.ForeignKey("Tenant", on_delete=models.CASCADE)
     title = models.CharField(max_length=255)
     description = models.TextField()
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default="other", db_index=True)
+    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default="normal", db_index=True)
+    is_emergency = models.BooleanField(default=False, db_index=True)
+    photo = models.ImageField(upload_to="maintenance/", blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -962,10 +1127,17 @@ class PaymentRequest(models.Model):
         ('bank_transfer', 'Bank Transfer'),
         ('cheque', 'Cheque'),
     ]
+    PAYMENT_PROVIDERS = [
+        ('mpesa', 'M-Pesa'),
+        ('ecocash', 'EcoCash'),
+        ('bank', 'Bank transfer'),
+        ('manual', 'Manual verification'),
+    ]
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     rent_charge = models.ForeignKey(RentCharge, on_delete=models.CASCADE)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     payment_method = models.CharField(max_length=20, choices=PAYMENT_METHODS)
+    payment_provider = models.CharField(max_length=20, choices=PAYMENT_PROVIDERS, default='manual')
     payment_reference = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -982,6 +1154,60 @@ class PaymentRequest(models.Model):
             raise ValidationError(
                 {"payment_reference": "Reference required for non-cash payments."}
             )
+        if self.payment_method == "mobile_money" and self.payment_provider not in {"mpesa", "ecocash"}:
+            raise ValidationError({"payment_provider": "Choose M-Pesa or EcoCash for mobile money."})
+        if self.payment_method == "bank_transfer" and self.payment_provider != "bank":
+            raise ValidationError({"payment_provider": "Bank transfers must use the bank provider."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+class PaymentAttempt(models.Model):
+    PROVIDER_CHOICES = [
+        ("mpesa", "M-Pesa"),
+        ("ecocash", "EcoCash"),
+        ("bank", "Bank transfer"),
+        ("manual", "Manual verification"),
+    ]
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("succeeded", "Succeeded"),
+        ("failed", "Failed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    payment_request = models.OneToOneField(
+        PaymentRequest, on_delete=models.PROTECT, related_name="attempt"
+    )
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=3, default="LSL")
+    idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    external_reference = models.CharField(max_length=160, blank=True, db_index=True)
+    failure_reason = models.CharField(max_length=255, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("provider", "external_reference"),
+                condition=~models.Q(external_reference=""),
+                name="unique_payment_provider_reference",
+            ),
+        ]
+
+    def clean(self):
+        if self.amount is None or self.amount <= 0:
+            raise ValidationError({"amount": "Payment attempt amount must be greater than zero."})
+        if self.payment_request_id and self.amount != self.payment_request.amount:
+            raise ValidationError("Payment attempt amount must match the payment request.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -998,6 +1224,9 @@ class Worker(models.Model):
     email = models.EmailField(unique=True, db_index=True)
     phone = PhoneNumberField(unique=True, db_index=True)
     id_number = models.CharField(max_length=20, null=True, blank=True)
+    country = models.CharField(max_length=80, blank=True)
+    region = models.CharField(max_length=100, blank=True, help_text="State, province, district, or region")
+    locality = models.CharField(max_length=100, blank=True, help_text="City, town, village, or locality")
     skills = models.CharField(
         max_length=255,
         help_text="Comma-separated skills e.g. plumbing, electrical, carpentry",
@@ -1017,6 +1246,26 @@ class Worker(models.Model):
     @property
     def skill_list(self):
         return [s.strip() for s in (self.skills or "").split(",") if s.strip()]
+
+
+class PropertyWorkerAssignment(models.Model):
+    STATUS_CHOICES = [("active", "Active"), ("revoked", "Revoked")]
+
+    building = models.ForeignKey(FlatBuilding, on_delete=models.CASCADE, related_name="worker_assignments")
+    worker = models.ForeignKey(Worker, on_delete=models.CASCADE, related_name="property_assignments")
+    manager = models.ForeignKey(User, on_delete=models.PROTECT, related_name="worker_assignments_created")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active", db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(fields=("building", "worker"), name="unique_property_worker_assignment"),
+        ]
+
+    def __str__(self):
+        return f"{self.worker} - {self.building} ({self.status})"
 
 
 # ------------------------------
@@ -1195,6 +1444,14 @@ class MaintenanceBid(models.Model):
             )
             self.issue.status = "in_progress"
             self.issue.save(update_fields=["status"])
+            MaintenanceWorkOrder.objects.update_or_create(
+                issue=self.issue,
+                defaults={
+                    "worker": self.worker,
+                    "status": "assigned",
+                    "approved_amount": self.amount,
+                },
+            )
 
     def reject(self):
         from django.utils import timezone
@@ -1204,3 +1461,45 @@ class MaintenanceBid(models.Model):
 
     def __str__(self):
         return f"Bid M{self.amount} by {self.worker.full_name} on '{self.issue.title}' ({self.status})"
+
+
+class MaintenanceWorkOrder(models.Model):
+    STATUS_CHOICES = [
+        ("assigned", "Assigned"),
+        ("scheduled", "Scheduled"),
+        ("in_progress", "In progress"),
+        ("pending_review", "Awaiting review"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    issue = models.OneToOneField(Issue, on_delete=models.CASCADE, related_name="work_order")
+    worker = models.ForeignKey(Worker, on_delete=models.PROTECT, related_name="work_orders")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="assigned", db_index=True)
+    scheduled_for = models.DateTimeField(null=True, blank=True)
+    approved_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    actual_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    vendor_reference = models.CharField(max_length=160, blank=True)
+    completion_notes = models.TextField(blank=True)
+    completion_proof = models.FileField(upload_to="maintenance/proof/", blank=True, null=True)
+    proof_submitted_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def clean(self):
+        for field in ("approved_amount", "actual_amount"):
+            value = getattr(self, field)
+            if value is not None and value < 0:
+                raise ValidationError({field: "Amount cannot be negative."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Work order for {self.issue.title} ({self.get_status_display()})"

@@ -29,7 +29,9 @@
 </div>
 
 {% if not worker.is_approved %}
-<div class="alert alert-warning">Your profile is pending admin approval. You can still browse and bid on jobs.</div>
+<div class="alert alert-warning">Your profile is pending admin approval. You can browse jobs assigned to you once a property manager adds you to a property team.</div>
+{% elif not open_issues and not my_bids %}
+<div class="alert alert-info">No property manager has assigned maintenance work to you yet.</div>
 {% endif %}
 
 <div class="card">

@@ -87,6 +87,18 @@
                         <option value="cheque">Cheque</option>
                     </select>
                 </div>
+                <div class="form-group" id="payment-provider-group">
+                    <label for="id_payment_provider" class="form-label">Payment Provider</label>
+                    <select name="payment_provider" id="id_payment_provider" class="form-control" required>
+                        <option value="mpesa">M-Pesa</option>
+                        <option value="ecocash">EcoCash</option>
+                        <option value="bank">Bank transfer</option>
+                        <option value="manual">Manual verification</option>
+                    </select>
+                    <small style="color: var(--text-secondary); font-size: 0.8rem; display: block; margin-top: 0.3rem;">
+                        Select the channel used. The landlord verifies the reference before the ledger is updated.
+                    </small>
+                </div>
                 <div class="form-group">
                     <label for="id_reference" class="form-label">Payment Reference</label>
                     <input type="text" name="reference" id="id_reference" class="form-control" placeholder="Transaction ID, cheque number, etc.">
@@ -113,9 +125,20 @@
     (function () {
         var method = document.getElementById("id_payment_method");
         var ref = document.getElementById("id_reference");
-        if (!method || !ref) return;
+        var provider = document.getElementById("id_payment_provider");
+        if (!method || !ref || !provider) return;
         function sync() {
             ref.required = method.value !== "cash";
+            if (method.value === "mobile_money") {
+                provider.disabled = false;
+                provider.value = ["mpesa", "ecocash"].indexOf(provider.value) >= 0 ? provider.value : "mpesa";
+            } else if (method.value === "bank_transfer") {
+                provider.value = "bank";
+                provider.disabled = false;
+            } else {
+                provider.value = "manual";
+                provider.disabled = false;
+            }
         }
         method.addEventListener("change", sync);
         sync();

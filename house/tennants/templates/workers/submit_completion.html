@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Submit Completion Proof - PropertyEmpire{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Submit <span>completion proof</span></h1>
+        <p class="text-muted">{{ work_order.issue.title }} · {{ work_order.issue.tenant.house.house_number|default:"Property" }}</p>
+    </div>
+    <a href="{% url 'worker_my_bids' %}" class="btn btn-secondary">Back to bids</a>
+</div>
+
+<div class="card" style="max-width: 760px;">
+    <div class="card-header">
+        <h2 class="card-title">Tell the landlord what was completed</h2>
+        <span class="badge badge-info">{{ work_order.get_status_display }}</span>
+    </div>
+    <p class="text-muted">Add clear notes and attach a photo, receipt, or report. The landlord will review this before closing the work order.</p>
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small class="form-help">{{ field.help_text }}</small>{% endif %}
+            {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Submit for landlord review</button>
+    </form>
+</div>
+{% endblock %}

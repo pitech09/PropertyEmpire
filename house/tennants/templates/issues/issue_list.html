@@ -40,6 +40,7 @@
                     <th>Tenant</th>
                     <th>House</th>
                     <th>Status</th>
+                    <th>Bids</th>
                     <th>Reported</th>
                     <th>Actions</th>
                 </tr>
@@ -59,6 +60,7 @@
                             {{ issue.get_status_display }}
                         </span>
                     </td>
+                    <td><a href="{% url 'issue_bids' issue.pk %}" class="btn btn-secondary btn-sm">{{ issue.bid_count }} bid{{ issue.bid_count|pluralize }}</a></td>
                     <td>{{ issue.created_at|date:"M d, Y" }}</td>
                     <td>
                         <div class="action-buttons">

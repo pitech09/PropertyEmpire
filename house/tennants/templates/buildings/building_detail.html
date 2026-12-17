@@ -53,7 +53,7 @@
         </div>
         <div class="detail-item">
             <div class="detail-label">Address</div>
-            <div class="detail-value">{{ building.address }}</div>
+            <div class="detail-value">{{ building.address }}{% if building.locality or building.region or building.country %}<br><span class="text-muted">{{ building.locality }}{% if building.region %}, {{ building.region }}{% endif %}{% if building.country %}, {{ building.country }}{% endif %}</span>{% endif %}</div>
         </div>
         <div class="detail-item">
             <div class="detail-label">Occupancy Rate</div>

@@ -6,8 +6,9 @@ from django.urls import reverse_lazy
 from django.db import transaction
 from django.db.models import Q, Count
 from django.utils import timezone
-from tennants.models import Issue, Worker, MaintenanceBid, Expense, FlatBuilding
-from tennants.forms import WorkerRegistrationForm, MaintenanceBidForm
+from tennants.models import Issue, Worker, MaintenanceBid, MaintenanceWorkOrder, Expense, FlatBuilding
+from tennants.forms import WorkerRegistrationForm, MaintenanceBidForm, MaintenanceCompletionForm
+from tennants.services.property_access import worker_buildings
 from decimal import Decimal
 
 
@@ -55,12 +56,14 @@ def worker_dashboard(request):
         messages.error(request, "Worker profile not found.")
         return redirect("login")
 
+    managed_buildings = worker_buildings(worker)
     open_issues = Issue.objects.filter(
-        status__in=["pending", "approved"]
+        tenant__house__flat_building__in=managed_buildings,
+        status__in=["pending", "approved"],
     ).select_related("tenant", "tenant__house", "tenant__house__flat_building").order_by("-created_at")
 
     my_bids = MaintenanceBid.objects.filter(worker=worker).select_related(
-        "issue", "issue__tenant", "issue__tenant__house"
+        "issue", "issue__tenant", "issue__tenant__house", "issue__work_order"
     ).order_by("-submitted_at")
 
     pending_bids = my_bids.filter(status="pending").count()
@@ -86,7 +89,12 @@ def worker_place_bid(request, issue_id):
         messages.error(request, "Worker profile not found.")
         return redirect("login")
 
-    issue = get_object_or_404(Issue, pk=issue_id, status__in=["pending", "approved"])
+    issue = get_object_or_404(
+        Issue,
+        pk=issue_id,
+        tenant__house__flat_building__in=worker_buildings(worker),
+        status__in=["pending", "approved"],
+    )
     
     if request.method == "POST":
         form = MaintenanceBidForm(request.POST)
@@ -117,7 +125,7 @@ def worker_my_bids(request):
         return redirect("login")
     
     bids = MaintenanceBid.objects.filter(worker=worker).select_related(
-        "issue", "issue__tenant", "issue__tenant__house"
+        "issue", "issue__tenant", "issue__tenant__house", "issue__work_order"
     ).order_by("-submitted_at")
     
     context = {
@@ -142,6 +150,39 @@ def worker_withdraw_bid(request, bid_id):
     
     messages.success(request, "Bid withdrawn successfully.")
     return redirect("worker_my_bids")
+
+
+@login_required
+def worker_submit_completion(request, work_order_id):
+    """Allow the assigned worker to submit completion notes and proof."""
+    try:
+        worker = request.user.worker_profile
+    except Worker.DoesNotExist:
+        messages.error(request, "Worker profile not found.")
+        return redirect("login")
+
+    work_order = get_object_or_404(
+        MaintenanceWorkOrder.objects.select_related("issue", "issue__tenant", "issue__tenant__house"),
+        pk=work_order_id,
+        worker=worker,
+    )
+    if work_order.status in {"completed", "cancelled"}:
+        messages.info(request, "This work order can no longer receive completion proof.")
+        return redirect("worker_my_bids")
+
+    if request.method == "POST":
+        form = MaintenanceCompletionForm(request.POST, request.FILES, instance=work_order)
+        if form.is_valid():
+            work_order = form.save(commit=False)
+            work_order.status = "pending_review"
+            work_order.proof_submitted_at = timezone.now()
+            work_order.save(update_fields=["completion_notes", "completion_proof", "status", "proof_submitted_at", "updated_at"])
+            messages.success(request, "Completion proof submitted for landlord review.")
+            return redirect("worker_my_bids")
+    else:
+        form = MaintenanceCompletionForm(instance=work_order)
+
+    return render(request, "workers/submit_completion.html", {"form": form, "work_order": work_order})
 
 
 @login_required

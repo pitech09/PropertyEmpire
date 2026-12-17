@@ -23,6 +23,7 @@ from django.core.exceptions import ValidationError
 from rest_framework.decorators import permission_classes
 
 from django.contrib.auth.models import User
+from tennants.models import UserRole
 from django.contrib.auth.password_validation import validate_password
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -105,7 +106,7 @@ def get_login_redirect_url(user):
     if Tenant.objects.filter(user=user).exists():
         return "/tenant/dashboard/"
 
-    if user.property_assignments.filter(status="accepted").exists():
+    if UserRole.objects.filter(user=user, role__in=("manager", "staff")).exists():
         return "/api/manager/dashboard/"
 
     if hasattr(user, "worker_profile") and user.worker_profile is not None:
@@ -164,14 +165,19 @@ def register(request):
             user.is_staff = False
             user.is_superuser = False
             user.save()
-            LandlordProfile.objects.create(user=user, phone=form.cleaned_data["phone"])
-            ensure_role(user, "owner")
+            account_type = form.cleaned_data["account_type"]
+            if account_type == "owner":
+                LandlordProfile.objects.create(user=user, phone=form.cleaned_data["phone"])
+            ensure_role(user, account_type)
             
             #  Automatically log the user in
             login(request, user)
             
-            messages.success(request, "Welcome! Get started by adding your first building or property.")
-            return redirect("dashboard")
+            if account_type == "owner":
+                messages.success(request, "Welcome! Get started by adding your first building or property.")
+                return redirect("dashboard")
+            messages.success(request, "Your account is ready. Ask a property manager or landlord to invite you to a property.")
+            return redirect("manager_dashboard")
             
     else:
         form = RegistrationForm()
