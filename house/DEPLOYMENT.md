@@ -31,9 +31,25 @@ gunicorn house.wsgi:application --bind 0.0.0.0:${PORT:-8000}
 ```
 
 Run migrations as a one-off release job, not on every web-worker boot. Keep the
-web process and any Celery worker/beat process separate. Configure a scheduler
-for the tasks in `tennants.services.tasks` only after a production broker and
-worker process are running.
+web process, Celery worker, and Celery beat process separate. Rent charges are
+generated automatically by the scheduled task every hour; a due tenant is
+processed as soon as the scheduler runs after the due date.
+
+Start the background processes with:
+
+```bash
+celery -A house worker --loglevel=INFO
+celery -A house beat --loglevel=INFO
+```
+
+For a controlled catch-up or a non-Celery deployment, run:
+
+```bash
+python manage.py generate_rent_charges
+```
+
+The command is idempotent and will not duplicate a tenant's charge for the
+same month.
 
 ## Verification boundaries
 

@@ -56,9 +56,13 @@ def tenant_dashboard(request):
     context = {
         "tenant": tenant,
         "payments": payments,
+        "payment_count": payments.count(),
         "charges": charges,
+        "charge_count": charges.count(),
         "issues": issues,
+        "issue_count": issues.count(),
         "payment_requests": payment_requests,
+        "payment_request_count": payment_requests.count(),
         "pending_charge_ids": pending_charge_ids,
         "next_unpaid_charge": next_unpaid_charge,
         "balance": total_due - total_paid,

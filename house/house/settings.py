@@ -267,6 +267,19 @@ if not DEBUG and not os.getenv("REDIS_URL"):
 
 CACHE_TTL = 60 * 15  # 15 minutes
 
+CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")
+CELERY_RESULT_BACKEND = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")
+CELERY_TIMEZONE = "Africa/Johannesburg"
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_IMPORTS = ("tennants.services.tasks",)
+CELERY_BEAT_SCHEDULE = {
+    "generate-due-rent-charges-daily": {
+        "task": "tennants.services.tasks.generate_rent_charges",
+        "schedule": 60 * 60,
+    },
+}
+
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
