@@ -74,10 +74,13 @@ def can_manage_assignment(user, building):
 
 def can_invite_staff(user, building):
     return (
+        can_manage_assignment(user, building)
+        or (
         UserRole.objects.filter(user=user, role="manager").exists()
         and PropertyManagerAssignment.objects.filter(
             manager=user, building=building, status="accepted", assignment_type="manager"
         ).exists()
+        )
     )
 
 

@@ -97,6 +97,7 @@ def invite_manager(request, building_pk):
                 manager=manager,
                 defaults={
                     "invited_by": request.user,
+                    "assignment_type": "manager",
                     "status": "pending",
                     **{field: form.cleaned_data[field] for field in (
                         "can_manage_property", "can_manage_tenants", "can_manage_leases",
@@ -126,7 +127,7 @@ def invite_manager(request, building_pk):
 def invite_staff(request, building_pk):
     building = get_object_or_404(FlatBuilding, pk=building_pk)
     if not can_invite_staff(request.user, building):
-        return HttpResponseForbidden("Only an assigned property manager can invite staff.")
+        return HttpResponseForbidden("Only the property owner or an assigned manager can invite staff.")
 
     form = StaffInvitationForm(request.POST or None, building=building)
     if request.method == "POST" and form.is_valid():
@@ -172,7 +173,7 @@ def invite_staff(request, building_pk):
 def assign_worker(request, building_pk):
     building = get_object_or_404(FlatBuilding, pk=building_pk)
     if not can_invite_staff(request.user, building):
-        return HttpResponseForbidden("Only an assigned property manager can add workers.")
+        return HttpResponseForbidden("Only the property owner or an assigned manager can add workers.")
 
     form = WorkerAssignmentForm(request.POST or None, building=building)
     if request.method == "POST" and form.is_valid():
