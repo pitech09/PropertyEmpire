@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.core.cache import cache
-from django.db.models import Sum, F, Q, Value, ExpressionWrapper, DecimalField, Exists, OuterRef, Prefetch
+from django.db.models import Count, Sum, F, Q, Value, ExpressionWrapper, DecimalField, Exists, OuterRef, Prefetch
 from django.db.models.functions import Coalesce, Greatest
 from django.core.exceptions import ValidationError
 from rest_framework.decorators import permission_classes
