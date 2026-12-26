@@ -728,8 +728,41 @@ def owner_dashboard(request):
         is_superuser=False,
         tenant__isnull=True,
     ).distinct().order_by("username")
-    landlord_page = Paginator(landlords, 10).get_page(request.GET.get("page"))
+    landlord_page = Paginator(landlords, 5).get_page(request.GET.get("page"))
     landlord_rows = []
+
+    # Resolve the relationship counts for the visible page in grouped queries.
+    # Doing these inside the row loop caused one count query per landlord (the
+    # last production timeout was on the maintenance Issue count).
+    landlord_ids = [landlord.id for landlord in landlord_page.object_list]
+
+    def grouped_count(queryset, group_by):
+        return {
+            row[group_by]: row["count"]
+            for row in queryset.values(group_by).annotate(count=Count("id"))
+        }
+
+    buildings_by_landlord = grouped_count(
+        FlatBuilding.objects.filter(user_id__in=landlord_ids), "user_id"
+    )
+    houses_by_landlord = grouped_count(
+        House.objects.filter(user_id__in=landlord_ids), "user_id"
+    )
+    occupied_houses_by_landlord = grouped_count(
+        House.objects.filter(user_id__in=landlord_ids, occupation=True), "user_id"
+    )
+    tenants_by_landlord = grouped_count(
+        Tenant.objects.filter(house__user_id__in=landlord_ids, is_active=True),
+        "house__user_id",
+    )
+    payment_requests_by_landlord = grouped_count(
+        PaymentRequest.objects.filter(tenant__house__user_id__in=landlord_ids),
+        "tenant__house__user_id",
+    )
+    maintenance_by_landlord = grouped_count(
+        Issue.objects.filter(tenant__house__user_id__in=landlord_ids),
+        "tenant__house__user_id",
+    )
 
     # Do not build a complete financial report for every landlord in one web
     # request. That created an N-query fan-out and caused Render/Gunicorn to
@@ -740,11 +773,12 @@ def owner_dashboard(request):
         landlord_rows.append({
             "landlord": landlord,
             **financials,
-            "buildings": FlatBuilding.objects.filter(user=landlord).count(),
-            "houses": House.objects.filter(user=landlord).count(),
-            "occupied_houses": House.objects.filter(user=landlord, occupation=True).count(),
-            "payment_requests": PaymentRequest.objects.filter(tenant__house__user=landlord).count(),
-            "maintenance_reports": Issue.objects.filter(tenant__house__user=landlord).count(),
+            "buildings": buildings_by_landlord.get(landlord.id, 0),
+            "houses": houses_by_landlord.get(landlord.id, 0),
+            "occupied_houses": occupied_houses_by_landlord.get(landlord.id, 0),
+            "tenant_count": tenants_by_landlord.get(landlord.id, 0),
+            "payment_requests": payment_requests_by_landlord.get(landlord.id, 0),
+            "maintenance_reports": maintenance_by_landlord.get(landlord.id, 0),
         })
 
     total_collected = _money(Payment.objects.aggregate(total=Sum("amount"))["total"])
