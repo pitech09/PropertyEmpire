@@ -4,6 +4,7 @@ import uuid
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseBadRequest, HttpResponseForbidden
@@ -19,14 +20,23 @@ from tennants.models import (
     Tenant,
 )
 from tennants.services.sms import TwilioNotificationService
-from tennants.services.subscriptions import initiate_subscription_payment, mark_invoice_paid
+from tennants.services.subscriptions import initiate_subscription_payment, is_tenant_account, mark_invoice_paid
 
 
 logger = logging.getLogger(__name__)
 
 
 def _is_platform_staff(user):
-    return bool(user.is_authenticated and (user.is_staff or user.is_superuser))
+    return bool(
+        user.is_authenticated
+        and not is_tenant_account(user)
+        and (user.is_staff or user.is_superuser)
+    )
+
+
+def _ensure_subscription_owner(request):
+    if is_tenant_account(request.user):
+        raise PermissionDenied
 
 
 def _owns_subscription(user, subscription):
@@ -97,6 +107,7 @@ def _payment_context(payment, *, error=""):
 @login_required
 @require_POST
 def subscription_initiate_payment(request, invoice_pk):
+    _ensure_subscription_owner(request)
     invoice = get_object_or_404(
         SubscriptionInvoice.objects.select_related("subscription", "subscription__plan"),
         pk=invoice_pk,
@@ -116,6 +127,7 @@ def subscription_initiate_payment(request, invoice_pk):
 
 @login_required
 def subscription_payment_submit_proof(request, payment_pk):
+    _ensure_subscription_owner(request)
     payment = get_object_or_404(
         SubscriptionPayment.objects.select_related(
             "invoice", "invoice__subscription", "invoice__subscription__plan"
@@ -188,6 +200,7 @@ def subscription_payment_submit_proof(request, payment_pk):
 
 @login_required
 def subscription_payments_verification(request):
+    _ensure_subscription_owner(request)
     if not _is_platform_staff(request.user):
         return HttpResponseForbidden("Only PropertyEmpire platform staff can verify subscriptions.")
     payments = SubscriptionPayment.objects.filter(
@@ -198,6 +211,7 @@ def subscription_payments_verification(request):
 
 @login_required
 def subscription_payment_detail(request, payment_pk):
+    _ensure_subscription_owner(request)
     if not _is_platform_staff(request.user):
         return HttpResponseForbidden("Only PropertyEmpire platform staff can verify subscriptions.")
     payment = get_object_or_404(
@@ -211,6 +225,7 @@ def subscription_payment_detail(request, payment_pk):
 @login_required
 @require_POST
 def subscription_payment_approve(request, payment_pk):
+    _ensure_subscription_owner(request)
     if not _is_platform_staff(request.user):
         return HttpResponseForbidden("Only PropertyEmpire platform staff can verify subscriptions.")
     payment = get_object_or_404(SubscriptionPayment, pk=payment_pk)
@@ -234,6 +249,7 @@ def subscription_payment_approve(request, payment_pk):
 @login_required
 @require_POST
 def subscription_payment_reject(request, payment_pk):
+    _ensure_subscription_owner(request)
     if not _is_platform_staff(request.user):
         return HttpResponseForbidden("Only PropertyEmpire platform staff can verify subscriptions.")
     reason = request.POST.get("rejection_reason", "").strip()

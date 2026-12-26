@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view
 from rest_framework import status
@@ -54,7 +55,7 @@ from tennants.services.sms import TwilioNotificationService
 from tennants.services.tenant_accounts import create_tenant_login_user, send_tenant_credentials_sms
 from tennants.decorators import FeatureRequiredMixin, require_feature
 from tennants.services.features import ALL_FEATURES, FEATURE_DESCRIPTIONS, Feature, plan_has_feature, subscription_for_entitlements
-from tennants.services.subscriptions import current_subscription, within_plan_limits
+from tennants.services.subscriptions import current_subscription, is_tenant_account, within_plan_limits
 
 def _set_landlord_contact(house, profile):
     phone = str(profile.phone) if profile and profile.phone else ""
@@ -338,6 +339,8 @@ def landing_page(request):
 
 
 def public_pricing(request):
+    if request.user.is_authenticated and is_tenant_account(request.user):
+        return redirect("landing")
     plans = list(SubscriptionPlan.objects.filter(is_active=True).order_by("price", "name"))
     feature_matrix = [
         {
@@ -725,16 +728,15 @@ def owner_dashboard(request):
         is_superuser=False,
         tenant__isnull=True,
     ).distinct().order_by("username")
+    landlord_page = Paginator(landlords, 10).get_page(request.GET.get("page"))
     landlord_rows = []
-    platform_transaction_revenue = Decimal("0.00")
-    total_collected = Decimal("0.00")
-    total_outstanding = Decimal("0.00")
 
-    for landlord in landlords:
+    # Do not build a complete financial report for every landlord in one web
+    # request. That created an N-query fan-out and caused Render/Gunicorn to
+    # kill the worker while the first aggregate was still running. The table
+    # is paginated, while these headline totals are calculated once globally.
+    for landlord in landlord_page.object_list:
         financials = _landlord_financials(landlord)
-        platform_transaction_revenue += financials["platform_fee"]
-        total_collected += financials["total_collected"]
-        total_outstanding += financials["total_outstanding"]
         landlord_rows.append({
             "landlord": landlord,
             **financials,
@@ -745,13 +747,24 @@ def owner_dashboard(request):
             "maintenance_reports": Issue.objects.filter(tenant__house__user=landlord).count(),
         })
 
+    total_collected = _money(Payment.objects.aggregate(total=Sum("amount"))["total"])
+    platform_transaction_revenue = total_collected * settings.PLATFORM_TRANSACTION_FEE_RATE
+    zero = Value(Decimal("0.00"), output_field=DecimalField(max_digits=10, decimal_places=2))
+    total_outstanding = _money(
+        RentCharge.objects.annotate(
+            paid_total=Coalesce(Sum("payments__amount"), zero),
+            outstanding_balance=Greatest(F("amount_due") - Coalesce(Sum("payments__amount"), zero), zero),
+        ).aggregate(total=Sum("outstanding_balance"))["total"]
+    )
+
     total_houses = House.objects.count()
     occupied_houses = House.objects.filter(occupation=True).count()
     occupancy_rate = round((occupied_houses / total_houses) * 100, 2) if total_houses else 0
 
     context = {
         "landlord_rows": landlord_rows,
-        "landlord_count": landlords.count(),
+        "landlord_count": landlord_page.paginator.count,
+        "landlord_page": landlord_page,
         "building_count": FlatBuilding.objects.count(),
         "house_count": total_houses,
         "occupied_houses": occupied_houses,

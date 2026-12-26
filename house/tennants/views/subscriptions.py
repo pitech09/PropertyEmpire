@@ -2,6 +2,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.contrib import messages
 from django.db.models import Prefetch
 from django.http import HttpResponseForbidden
@@ -15,7 +16,12 @@ from tennants.services.features import (
     plan_has_feature,
     subscription_for_entitlements,
 )
-from tennants.services.subscriptions import cancel, current_subscription, request_plan_change, record_usage
+from tennants.services.subscriptions import cancel, current_subscription, is_tenant_account, request_plan_change, record_usage
+
+
+def _ensure_subscription_owner(request):
+    if is_tenant_account(request.user):
+        raise PermissionDenied
 
 
 def _feature_name(feature_key):
@@ -51,6 +57,7 @@ def _limit_context(subscription, limit_key, usage):
 
 @login_required
 def subscription_dashboard(request):
+    _ensure_subscription_owner(request)
     subscription = subscription_for_entitlements(request.user)
     plans = list(SubscriptionPlan.objects.filter(is_active=True).order_by("price", "name"))
     usage = None
@@ -120,6 +127,7 @@ def subscription_dashboard(request):
 @login_required
 @require_POST
 def subscription_cancel(request):
+    _ensure_subscription_owner(request)
     subscription = current_subscription(request.user)
     if not subscription:
         messages.error(request, "No active subscription is available to cancel.")
@@ -135,6 +143,7 @@ def subscription_cancel(request):
 @login_required
 @require_POST
 def subscription_reactivate(request):
+    _ensure_subscription_owner(request)
     subscription = current_subscription(request.user)
     if not subscription:
         messages.error(request, "No active subscription is available to reactivate.")
@@ -157,6 +166,7 @@ def subscription_reactivate(request):
 
 @login_required
 def subscription_request_change(request):
+    _ensure_subscription_owner(request)
     subscription = current_subscription(request.user)
     if not subscription:
         return HttpResponseForbidden("No current subscription is available for this account.")
@@ -177,6 +187,7 @@ def subscription_request_change(request):
 
 @login_required
 def subscription_record_usage(request):
+    _ensure_subscription_owner(request)
     subscription = current_subscription(request.user)
     if not subscription or request.method != "POST":
         return HttpResponseForbidden("Usage can only be recorded for a current subscription.")

@@ -552,7 +552,7 @@ body.landing {
         <div class="landing-nav-menu" id="landingNavMenu">
             <nav class="landing-nav-links" aria-label="Main navigation">
                 <a href="{% url 'public_marketplace' %}">Browse homes</a>
-                <a href="{% url 'pricing' %}">Pricing</a>
+                {% if account_role != 'tenant' %}<a href="{% url 'pricing' %}">Pricing</a>{% endif %}
                 <a href="#platform">Platform</a>
                 <a href="#solutions">Solutions</a>
                 <a href="#how-it-works">How it works</a>
@@ -837,7 +837,7 @@ body.landing {
                     <li><a href="#platform">Platform</a></li>
                     <li><a href="#solutions">Modules</a></li>
                     <li><a href="#how-it-works">How it works</a></li>
-                    <li><a href="{% url 'pricing' %}">Pricing</a></li>
+                    {% if account_role != 'tenant' %}<li><a href="{% url 'pricing' %}">Pricing</a></li>{% endif %}
                     <li><a href="{% url 'register' %}">Start free trial</a></li>
                 </ul>
             </div>

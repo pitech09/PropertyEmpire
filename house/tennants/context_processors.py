@@ -43,6 +43,7 @@ def operational_counts(request):
 def subscription_context(request):
     """Expose request-scoped subscription state without querying public pages."""
     empty = {
+        "is_tenant_account": False,
         "current_plan": None,
         "current_subscription": None,
         "entitlements": {},
@@ -55,6 +56,13 @@ def subscription_context(request):
     }
     if not request.user.is_authenticated:
         return empty
+
+    # Subscription billing belongs to property owners/platform staff. Tenant
+    # accounts must not receive plan, invoice, trial, or payment state in the
+    # shared template context.
+    from tennants.services.subscriptions import is_tenant_account
+    if is_tenant_account(request.user):
+        return {**empty, "is_tenant_account": True}
 
     from datetime import datetime, timezone as dt_timezone
     from math import ceil

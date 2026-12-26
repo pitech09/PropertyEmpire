@@ -16,11 +16,20 @@ from tennants.models import (
     SubscriptionInvoice,
     SubscriptionPayment,
     SubscriptionUsage,
+    Tenant,
 )
 from tennants.services.property_access import accessible_buildings
 
 
 ACTIVE_SUBSCRIPTION_STATUSES = ("trialing", "active", "past_due")
+
+
+def is_tenant_account(user):
+    """Return whether a user is a tenant rather than a subscription owner."""
+    return bool(
+        getattr(user, "is_authenticated", False)
+        and Tenant.objects.filter(user=user).exists()
+    )
 
 
 def subscription_payment_url(invoice):

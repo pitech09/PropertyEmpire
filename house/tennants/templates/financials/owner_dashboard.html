@@ -114,6 +114,15 @@
         <p>Landlord performance appears after users create properties.</p>
     </div>
     {% endif %}
+    {% if landlord_page.paginator.num_pages > 1 %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1rem;">
+        <span class="text-muted">Page {{ landlord_page.number }} of {{ landlord_page.paginator.num_pages }}</span>
+        <div style="display:flex;gap:.5rem;">
+            {% if landlord_page.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ landlord_page.previous_page_number }}">Previous</a>{% endif %}
+            {% if landlord_page.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ landlord_page.next_page_number }}">Next</a>{% endif %}
+        </div>
+    </div>
+    {% endif %}
 </div>
 
 <div class="card">

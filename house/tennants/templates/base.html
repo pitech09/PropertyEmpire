@@ -1347,7 +1347,7 @@
                     <div class="user-avatar">{{ request.user.username|slice:":2"|upper }}</div>
                     <span class="user-name">{{ request.user.username }}</span>
                 </div>
-                <a class="subscription-chip {% if is_trialing %}subscription-chip--trial{% elif is_past_due or is_expired %}subscription-chip--danger{% elif is_active %}subscription-chip--active{% else %}subscription-chip--neutral{% endif %}" href="{% url 'subscription_dashboard' %}">{% if request.user.is_staff or request.user.is_superuser %}Admin{% elif is_trialing %}Trial{% elif is_past_due %}Past due{% elif is_expired %}Expired{% elif is_cancelled %}Cancelled{% elif current_plan %}{{ current_plan.name }}{% else %}Free{% endif %}</a>
+                {% if not is_tenant_account %}<a class="subscription-chip {% if is_trialing %}subscription-chip--trial{% elif is_past_due or is_expired %}subscription-chip--danger{% elif is_active %}subscription-chip--active{% else %}subscription-chip--neutral{% endif %}" href="{% url 'subscription_dashboard' %}">{% if request.user.is_staff or request.user.is_superuser %}Admin{% elif is_trialing %}Trial{% elif is_past_due %}Past due{% elif is_expired %}Expired{% elif is_cancelled %}Cancelled{% elif current_plan %}{{ current_plan.name }}{% else %}Free{% endif %}</a>{% endif %}
                 <form action="{% url 'logout' %}" method="post" style="display: inline;">
                     {% csrf_token %}
                     <button type="submit" class="btn-logout">Logout</button>
@@ -1369,7 +1369,7 @@
         </div>
         {% endif %}
 
-        {% if is_trialing and trial_days_left is not None %}<div class="trial-banner trial-banner--warning"><span>Your trial ends in {{ trial_days_left }} day{{ trial_days_left|pluralize }}.</span><a href="{% url 'subscription_dashboard' %}">Manage subscription</a></div>{% elif is_past_due %}<div class="trial-banner trial-banner--danger"><span>Payment overdue — pay now to keep access.</span><a href="{% url 'subscription_dashboard' %}">Pay now</a></div>{% elif is_expired %}<div class="trial-banner trial-banner--danger"><span>Your subscription has expired — resubscribe.</span><a href="{% url 'subscription_dashboard' %}">Resubscribe</a></div>{% endif %}
+        {% if not is_tenant_account %}{% if is_trialing and trial_days_left is not None %}<div class="trial-banner trial-banner--warning"><span>Your trial ends in {{ trial_days_left }} day{{ trial_days_left|pluralize }}.</span><a href="{% url 'subscription_dashboard' %}">Manage subscription</a></div>{% elif is_past_due %}<div class="trial-banner trial-banner--danger"><span>Payment overdue — pay now to keep access.</span><a href="{% url 'subscription_dashboard' %}">Pay now</a></div>{% elif is_expired %}<div class="trial-banner trial-banner--danger"><span>Your subscription has expired — resubscribe.</span><a href="{% url 'subscription_dashboard' %}">Resubscribe</a></div>{% endif %}{% endif %}
 
         {% block content %}{% endblock %}
     </main>
