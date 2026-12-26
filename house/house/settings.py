@@ -248,6 +248,10 @@ REST_FRAMEWORK = {
     ],
 }
 
+# Use the same safe, actionable error surface for expired or invalid form
+# submissions instead of exposing Django's default CSRF failure page.
+CSRF_FAILURE_VIEW = "tennants.views.errors.csrf_failure"
+
 
 CACHES = {
     "default": {
@@ -418,7 +422,7 @@ if USE_CLOUDINARY_STORAGE and not all(CLOUDINARY_STORAGE.values()) and not DEBUG
 STORAGES = {
     "default": {
         "BACKEND": (
-            "cloudinary_storage.storage.MediaCloudinaryStorage"
+            "tennants.storage.PropertyEmpireCloudinaryStorage"
             if USE_CLOUDINARY_STORAGE
             else "django.core.files.storage.FileSystemStorage"
         ),

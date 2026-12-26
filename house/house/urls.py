@@ -32,6 +32,11 @@ from django.urls import reverse_lazy
 
 LOGOUT_REDIRECT_URL = reverse_lazy('landing')
 
+handler400 = "tennants.views.errors.bad_request"
+handler403 = "tennants.views.errors.permission_denied"
+handler404 = "tennants.views.errors.page_not_found"
+handler500 = "tennants.views.errors.server_error"
+
 urlpatterns = [
     path("", landing_page, name="landing"),
     path("marketplace/", public_marketplace, name="public_marketplace"),

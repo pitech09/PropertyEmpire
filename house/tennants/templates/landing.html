@@ -8,24 +8,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
-/* Landing tokens.
-   :root:root has higher specificity than base's :root, so these win. */
+/* Public-page tokens. Keep the marketing surface aligned with the dashboard. */
 :root:root {
-    --bg: #FAF8F5;
-    --bg-alt: #F2EFEA;
+    --bg: #F4F6F8;
+    --bg-alt: #EAF2FF;
     --surface: #FFFFFF;
-    --primary: #3D6B5E;
-    --primary-dark: #2E5449;
-    --accent: #C8A97E;
-    --accent-soft: #E8DBC4;
-    --text: #1F2A24;
-    --text-soft: #5C6B63;
-    --border: #E3DDD3;
-    --border-strong: #D2CABB;
+    --primary: #1877F2;
+    --primary-dark: #0B5FE5;
+    --accent: #DBEAFE;
+    --accent-soft: #D7E8FF;
+    --text: #111827;
+    --text-soft: #667085;
+    --border: #E4E7EC;
+    --border-strong: #D0D5DD;
     --radius-sm: 8px;
     --radius-lg: 20px;
-    --shadow-sm: 0 2px 8px rgba(31, 42, 36, .06);
-    --shadow-md: 0 10px 30px rgba(31, 42, 36, .10);
+    --shadow-sm: 0 2px 8px rgba(16, 24, 40, .06);
+    --shadow-md: 0 10px 30px rgba(16, 24, 40, .10);
 }
 
 /* body.landing outranks base's `body` rules */
@@ -250,10 +249,10 @@ body.landing {
     font-size: .78rem; font-weight: 600; text-decoration: none;
     transition: background .15s ease;
 }
-.call { color: var(--primary); background: rgba(61, 107, 94, .1); }
-.call:hover { background: rgba(61, 107, 94, .18); }
-.whatsapp { color: #1F5C3A; background: #E5F0E9; }
-.whatsapp:hover { background: #D4E5DB; }
+.call { color: var(--primary); background: rgba(24, 119, 242, .1); }
+.call:hover { background: rgba(24, 119, 242, .18); }
+.whatsapp { color: #0B5FE5; background: #EAF2FF; }
+.whatsapp:hover { background: #D7E8FF; }
 
 .empty {
     padding: 36px 24px; border-radius: var(--radius-lg);
