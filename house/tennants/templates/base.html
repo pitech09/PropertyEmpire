@@ -648,6 +648,17 @@
             content: '';
         }
 
+        /* Persistent subscription state is not a dismissible toast. */
+        .trial-banner { padding: 10px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 1rem; display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+        .trial-banner a { font-weight: 700; text-decoration: underline; }
+        .trial-banner--warning { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+        .trial-banner--danger { background: #FEE2E2; color: #991B1B; border: 1px solid #EF4444; }
+        .subscription-chip { display: inline-flex; align-items: center; padding: .25rem .65rem; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid var(--border); text-decoration: none; white-space: nowrap; }
+        .subscription-chip--trial { background: rgba(245,158,11,.16); color: #fbbf24; border-color: rgba(245,158,11,.35); }
+        .subscription-chip--active { background: rgba(59,130,246,.16); color: #93c5fd; border-color: rgba(59,130,246,.35); }
+        .subscription-chip--danger { background: rgba(239,68,68,.16); color: #fca5a5; border-color: rgba(239,68,68,.35); }
+        .subscription-chip--neutral { background: rgba(148,163,184,.14); color: var(--text-secondary); }
+
         /* Badges */
         .badge {
             display: inline-flex;
@@ -1272,8 +1283,9 @@
             .detail-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/property-empire.css' %}">
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% if request.resolver_match.url_name != 'landing' %}app-shell {% endif %}{% block body_class %}{% endblock %}">
     {% block bg_decor %}
     <div class="bg-pattern"></div>
     <div class="grid-bg"></div>
@@ -1335,6 +1347,7 @@
                     <div class="user-avatar">{{ request.user.username|slice:":2"|upper }}</div>
                     <span class="user-name">{{ request.user.username }}</span>
                 </div>
+                <a class="subscription-chip {% if is_trialing %}subscription-chip--trial{% elif is_past_due or is_expired %}subscription-chip--danger{% elif is_active %}subscription-chip--active{% else %}subscription-chip--neutral{% endif %}" href="{% url 'subscription_dashboard' %}">{% if request.user.is_staff or request.user.is_superuser %}Admin{% elif is_trialing %}Trial{% elif is_past_due %}Past due{% elif is_expired %}Expired{% elif is_cancelled %}Cancelled{% elif current_plan %}{{ current_plan.name }}{% else %}Free{% endif %}</a>
                 <form action="{% url 'logout' %}" method="post" style="display: inline;">
                     {% csrf_token %}
                     <button type="submit" class="btn-logout">Logout</button>
@@ -1355,6 +1368,8 @@
             {% endfor %}
         </div>
         {% endif %}
+
+        {% if is_trialing and trial_days_left is not None %}<div class="trial-banner trial-banner--warning"><span>Your trial ends in {{ trial_days_left }} day{{ trial_days_left|pluralize }}.</span><a href="{% url 'subscription_dashboard' %}">Manage subscription</a></div>{% elif is_past_due %}<div class="trial-banner trial-banner--danger"><span>Payment overdue — pay now to keep access.</span><a href="{% url 'subscription_dashboard' %}">Pay now</a></div>{% elif is_expired %}<div class="trial-banner trial-banner--danger"><span>Your subscription has expired — resubscribe.</span><a href="{% url 'subscription_dashboard' %}">Resubscribe</a></div>{% endif %}
 
         {% block content %}{% endblock %}
     </main>

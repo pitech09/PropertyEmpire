@@ -9,17 +9,24 @@ from .models import (LandlordProfile, PasswordResetCode, SMSRetryMessage, Tenant
                      MaintenanceWorkOrder,
                      MarketplaceListing, SavedOpportunity, InvestmentEnquiry,
                      InstitutionalAccessGrant, MarketInsightSnapshot,
-                     SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage)
+                     SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage,
+                     SubscriptionInvoice, SubscriptionPayment, SubscriptionEvent)
 from .models import RentalApplication, ShowingRequest
 from django.contrib.auth.models import Group
 from rest_framework.authtoken.models import Token
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils import timezone
+import uuid
+import logging
 
 from tennants.services.tenant_accounts import create_tenant_login_user, send_tenant_credentials_sms
+from tennants.services.sms import TwilioNotificationService
+from tennants.services.subscriptions import mark_invoice_paid
 
 admin.site.site_header = 'House Administration'
+logger = logging.getLogger(__name__)
 
 
 class LandlordProfileInline(admin.StackedInline):
@@ -252,3 +259,65 @@ class InsightsAdmin(admin.ModelAdmin):
 @admin.register(SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage)
 class SubscriptionAdmin(admin.ModelAdmin):
     list_display = ("__str__",)
+
+
+@admin.register(SubscriptionInvoice)
+class SubscriptionInvoiceAdmin(admin.ModelAdmin):
+    list_display = ("invoice_number", "subscription", "amount_due", "amount_paid", "status", "due_date")
+    list_filter = ("status", "currency")
+    search_fields = ("invoice_number", "subscription__subscriber__username", "subscription__organisation__name")
+    readonly_fields = ("created_at", "updated_at")
+    actions = ("mark_subscription_invoices_paid",)
+
+    @admin.action(description="Mark selected subscription invoices as paid")
+    def mark_subscription_invoices_paid(self, request, queryset):
+        settled = 0
+        for invoice in queryset.select_related("subscription", "subscription__plan"):
+            with transaction.atomic():
+                locked = SubscriptionInvoice.objects.select_for_update().select_related(
+                    "subscription", "subscription__plan"
+                ).get(pk=invoice.pk)
+                if locked.status == "paid":
+                    continue
+                reference = f"ADMIN-{locked.pk}-{uuid.uuid4().hex[:16]}"
+                payment = SubscriptionPayment.objects.create(
+                    invoice=locked,
+                    amount=locked.balance_due,
+                    currency=locked.currency,
+                    provider="bank",
+                    idempotency_key=f"admin-{locked.pk}-{uuid.uuid4().hex}"[:64],
+                    provider_reference=reference,
+                    status="settled",
+                    settled_at=timezone.now(),
+                    raw_response={"source": "admin_action", "approved_by_id": request.user.pk},
+                )
+                mark_invoice_paid(locked, payment)
+            settled += 1
+            subscriber = locked.subscription.subscriber
+            profile = getattr(subscriber, "landlord_profile", None) if subscriber else None
+            if profile and profile.sms_notifications and profile.phone:
+                try:
+                    TwilioNotificationService().send_sms(
+                        profile.phone,
+                        f"Payment of M{payment.amount:,.2f} for {locked.subscription.plan.name} received. "
+                        f"Your subscription is active. Ref: {reference}. — PropertyEmpire",
+                    )
+                except Exception:
+                    logger.exception("Subscription payment SMS failed", extra={"payment_pk": payment.pk})
+        self.message_user(request, f"{settled} subscription invoice(s) marked as paid.")
+
+
+@admin.register(SubscriptionPayment)
+class SubscriptionPaymentAdmin(admin.ModelAdmin):
+    list_display = ("invoice", "provider", "amount", "status", "provider_reference", "created_at")
+    list_filter = ("provider", "status", "currency")
+    search_fields = ("idempotency_key", "provider_reference", "invoice__invoice_number")
+    readonly_fields = ("created_at", "settled_at", "raw_response")
+
+
+@admin.register(SubscriptionEvent)
+class SubscriptionEventAdmin(admin.ModelAdmin):
+    list_display = ("subscription", "event_type", "from_status", "to_status", "created_at")
+    list_filter = ("event_type", "to_status")
+    search_fields = ("subscription__subscriber__username", "subscription__organisation__name", "note")
+    readonly_fields = ("created_at",)

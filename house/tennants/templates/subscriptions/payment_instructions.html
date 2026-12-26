@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Pay Subscription - PropertyEmpire{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'subscription_dashboard' %}">Subscription</a><span>/</span><span>Payment instructions</span>
+</div>
+<div class="page-header">
+    <div><h1 class="page-title">Subscription <span>Payment</span></h1><p class="text-muted">Pay PropertyEmpire directly, then submit the transaction proof for verification.</p></div>
+</div>
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<div class="card">
+    <div class="card-header"><h2 class="card-title">Payment instructions</h2><span class="badge badge-warning">Pending verification</span></div>
+    <div class="detail-grid">
+        <div class="detail-item"><div class="detail-label">Plan</div><div class="detail-value">{{ subscription.plan.name }}</div></div>
+        <div class="detail-item"><div class="detail-label">Invoice</div><div class="detail-value">{{ invoice.invoice_number }}</div></div>
+        <div class="detail-item"><div class="detail-label">Balance due</div><div class="detail-value">M {{ invoice.balance_due|floatformat:2 }}</div></div>
+        <div class="detail-item"><div class="detail-label">Payment method</div><div class="detail-value">{{ provider_label }}</div></div>
+    </div>
+    <hr>
+    {% if payment.provider == "bank" %}
+    <h3>Bank transfer destination</h3>
+    <p><strong>Bank:</strong> {{ subscription_destination.bank_name|default:"Not configured" }}</p>
+    <p><strong>Account name:</strong> {{ subscription_destination.bank_account_name|default:"Not configured" }}</p>
+    <p><strong>Account number:</strong> {{ subscription_destination.bank_account_number|default:"Not configured" }}</p>
+    {% else %}
+    <h3>M-Pesa destination</h3>
+    <p><strong>PropertyEmpire M-Pesa number:</strong> {{ subscription_destination.mpesa_number|default:"Not configured" }}</p>
+    {% endif %}
+    <p class="text-muted">Use your invoice number or transaction reference where your payment provider asks for a reference.</p>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Submit proof of payment</h2>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group"><label class="form-label" for="amount">Amount paid</label><input class="form-control" id="amount" name="amount" type="number" min="0.01" max="{{ invoice.balance_due }}" step="0.01" value="{{ payment.amount }}" required></div>
+        <div class="form-group"><label class="form-label" for="reference">Transaction reference</label><input class="form-control" id="reference" name="reference" maxlength="128" required placeholder="e.g. M-Pesa or bank reference"></div>
+        <div class="form-group"><label class="form-label" for="proof_file">Proof file (optional)</label><input class="form-control" id="proof_file" name="proof_file" type="file"></div>
+        <button class="btn btn-primary" type="submit">Submit proof</button>
+        <a class="btn btn-secondary" href="{% url 'subscription_dashboard' %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

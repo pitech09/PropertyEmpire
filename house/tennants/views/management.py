@@ -5,7 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, HttpResponseRedirect
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -27,6 +28,21 @@ from tennants.services.property_access import (
     ensure_role,
     record_property_event,
 )
+from tennants.services.subscriptions import current_subscription, within_plan_limits
+from tennants.decorators import require_feature
+from tennants.services.features import Feature
+
+
+def _staff_limit_redirect(request, building):
+    if request.user.is_staff or request.user.is_superuser:
+        return None
+    subscription = current_subscription(request.user)
+    existing = PropertyManagerAssignment.objects.filter(
+        building=building, status__in=("pending", "accepted")
+    ).values("manager_id").distinct().count()
+    if not subscription or not within_plan_limits(subscription, users=existing + 1):
+        return HttpResponseRedirect(f"{reverse('subscription_dashboard')}?limit=users")
+    return None
 
 
 @login_required
@@ -82,11 +98,15 @@ def management_assignments(request):
     })
 
 
+@require_feature(Feature.MULTI_STAFF)
 @login_required
 def invite_manager(request, building_pk):
     building = get_object_or_404(FlatBuilding, pk=building_pk)
     if not can_manage_assignment(request.user, building):
         return HttpResponseForbidden("Only the property owner can invite managers.")
+    limit_response = _staff_limit_redirect(request, building)
+    if limit_response:
+        return limit_response
 
     form = ManagerInvitationForm(request.POST or None, building=building)
     if request.method == "POST" and form.is_valid():
@@ -123,11 +143,15 @@ def invite_manager(request, building_pk):
     return render(request, "management/invite_manager.html", {"form": form, "building": building})
 
 
+@require_feature(Feature.MULTI_STAFF)
 @login_required
 def invite_staff(request, building_pk):
     building = get_object_or_404(FlatBuilding, pk=building_pk)
     if not can_invite_staff(request.user, building):
         return HttpResponseForbidden("Only the property owner or an assigned manager can invite staff.")
+    limit_response = _staff_limit_redirect(request, building)
+    if limit_response:
+        return limit_response
 
     form = StaffInvitationForm(request.POST or None, building=building)
     if request.method == "POST" and form.is_valid():
@@ -169,11 +193,15 @@ def invite_staff(request, building_pk):
     })
 
 
+@require_feature(Feature.MULTI_STAFF)
 @login_required
 def assign_worker(request, building_pk):
     building = get_object_or_404(FlatBuilding, pk=building_pk)
     if not can_invite_staff(request.user, building):
         return HttpResponseForbidden("Only the property owner or an assigned manager can add workers.")
+    limit_response = _staff_limit_redirect(request, building)
+    if limit_response:
+        return limit_response
 
     form = WorkerAssignmentForm(request.POST or None, building=building)
     if request.method == "POST" and form.is_valid():

@@ -12,6 +12,8 @@ from tennants.models import Lease, LeaseAcknowledgement, LeaseChecklistItem, Lea
 from tennants.services.leasing import request_lease_renewal
 from tennants.services.leases import acknowledge_lease, issue_lease
 from tennants.services.property_access import accessible_buildings, can_access_building
+from tennants.decorators import require_feature
+from tennants.services.features import Feature
 
 
 def _owner_leases(user):
@@ -28,11 +30,13 @@ def _configure_lease_form(form, user):
     return form
 
 
+@require_feature(Feature.LEASE_MANAGEMENT)
 @login_required
 def lease_list(request):
     return render(request, "leases/lease_list.html", {"leases": _owner_leases(request.user)})
 
 
+@require_feature(Feature.LEASE_MANAGEMENT)
 @login_required
 def lease_create(request):
     form = _configure_lease_form(LeaseForm(request.POST or None), request.user)
@@ -72,6 +76,7 @@ def lease_detail(request, pk):
     })
 
 
+@require_feature(Feature.LEASE_MANAGEMENT)
 @login_required
 @require_POST
 def lease_issue(request, pk):
@@ -117,6 +122,7 @@ def tenant_review_lease(request, version_pk, decision):
     return redirect("tenant_leases")
 
 
+@require_feature(Feature.LEASE_MANAGEMENT)
 @login_required
 def lease_template_create(request):
     form = LeaseTemplateForm(request.POST or None)

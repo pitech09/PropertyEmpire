@@ -8,13 +8,13 @@ from rest_framework import serializers, generics
 from rest_framework.filters import OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from tennants.models import (Tenant, House, HouseImage, Payment, FlatBuilding, RentCharge,
-                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership, MaintenanceBid)
+                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership, MaintenanceBid, SubscriptionPlan)
 from tennants.serializers import (TenantSerializer, HouseSerializer, PaymentSerializer,
                           FlatBuildingSerializer, RegisterAdminSerializer, AdminLoginSerializer, ForgotPasswordSerializer)
 import logging
 import requests
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseRedirect
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login
@@ -42,7 +42,7 @@ from django.db import IntegrityError, transaction
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.contrib import messages
 from django.shortcuts import render
 from django.core.exceptions import ValidationError
@@ -52,6 +52,9 @@ from django.db.models import Sum
 from django.http import HttpResponseForbidden
 from tennants.services.sms import TwilioNotificationService
 from tennants.services.tenant_accounts import create_tenant_login_user, send_tenant_credentials_sms
+from tennants.decorators import FeatureRequiredMixin, require_feature
+from tennants.services.features import ALL_FEATURES, FEATURE_DESCRIPTIONS, Feature, plan_has_feature, subscription_for_entitlements
+from tennants.services.subscriptions import current_subscription, within_plan_limits
 
 def _set_landlord_contact(house, profile):
     phone = str(profile.phone) if profile and profile.phone else ""
@@ -145,7 +148,6 @@ def _landlord_financials(user):
     # than all-time collections (which would understate fees for any landlord
     # with more than one month of history).
     platform_fee = total_collected * settings.PLATFORM_TRANSACTION_FEE_RATE
-    monthly_sub = settings.LANDLORD_MONTHLY_SUBSCRIPTION
     now = timezone.now()
     collected_this_month = _money(
         payments.filter(paid_at__year=now.year, paid_at__month=now.month)
@@ -186,8 +188,7 @@ def _landlord_financials(user):
         "platform_fee": platform_fee,
         "collected_this_month": collected_this_month,
         "platform_fee_this_month": platform_fee_this_month,
-        "monthly_subscription": monthly_sub,
-        "net_after_fees_platform": collected_this_month - platform_fee_this_month - monthly_sub,
+        "net_after_fees_platform": collected_this_month - platform_fee_this_month,
         # Pending
         "pending_recoverable_count": pending_recoverable_count,
         "pending_payment_requests": pending_payment_requests,
@@ -333,7 +334,35 @@ def landing_page(request):
         "search_query": search_query,
         "search_results": search_results,
         "platform_fee_percent": settings.PLATFORM_TRANSACTION_FEE_RATE * 100,
-        "monthly_subscription": settings.LANDLORD_MONTHLY_SUBSCRIPTION,
+    })
+
+
+def public_pricing(request):
+    plans = list(SubscriptionPlan.objects.filter(is_active=True).order_by("price", "name"))
+    feature_matrix = [
+        {
+            "key": feature_key,
+            "name": feature_key.replace("_", " ").title(),
+            "description": FEATURE_DESCRIPTIONS.get(feature_key, "Included in selected plans."),
+            "plans": {plan.pk: plan_has_feature(plan, feature_key) for plan in plans},
+        }
+        for feature_key in ALL_FEATURES
+    ]
+    for feature in feature_matrix:
+        feature["plan_values"] = [feature["plans"][plan.pk] for plan in plans]
+    pricing_plans = [
+        {
+            "plan": plan,
+            "features": [feature["plans"][plan.pk] and feature["name"] for feature in feature_matrix if feature["plans"][plan.pk]],
+        }
+        for plan in plans
+    ]
+    current = subscription_for_entitlements(request.user) if request.user.is_authenticated else None
+    return render(request, "pricing.html", {
+        "plans": plans,
+        "pricing_plans": pricing_plans,
+        "feature_matrix": feature_matrix,
+        "current_plan": current.plan if current else None,
     })
 
 
@@ -466,6 +495,7 @@ def dashboard(request):
     return render(request, 'dashboard.html', context)
 
 
+@require_feature(Feature.ADVANCED_REPORTING)
 @login_required
 def reports(request):
     """Reports hub: financial, occupancy, payment, maintenance, tenant."""
@@ -576,6 +606,7 @@ def reports(request):
     return render(request, 'reports.html', context)
 
 
+@require_feature(Feature.ADVANCED_REPORTING)
 @login_required
 def export_payments_csv(request):
     """Export payments to CSV for the current landlord."""
@@ -606,6 +637,7 @@ def export_payments_csv(request):
     return response
 
 
+@require_feature(Feature.ADVANCED_REPORTING)
 @login_required
 def export_tenants_csv(request):
     """Export tenants to CSV for the current landlord."""
@@ -676,7 +708,6 @@ def landlord_financial_dashboard(request):
         **financials,
         "transaction_fee_rate": settings.PLATFORM_TRANSACTION_FEE_RATE,
         "transaction_fee_rate_percent": settings.PLATFORM_TRANSACTION_FEE_RATE * 100,
-        "monthly_subscription": settings.LANDLORD_MONTHLY_SUBSCRIPTION,
         "building_financials": _landlord_building_financials(request.user),
         "recent_payments": recent_payments,
         "unpaid_charges": unpaid_charges,
@@ -714,7 +745,6 @@ def owner_dashboard(request):
             "maintenance_reports": Issue.objects.filter(tenant__house__user=landlord).count(),
         })
 
-    subscription_revenue = landlords.count() * settings.LANDLORD_MONTHLY_SUBSCRIPTION
     total_houses = House.objects.count()
     occupied_houses = House.objects.filter(occupation=True).count()
     occupancy_rate = round((occupied_houses / total_houses) * 100, 2) if total_houses else 0
@@ -740,13 +770,9 @@ def owner_dashboard(request):
         "total_outstanding": total_outstanding,
         # Rental platform revenue split
         "rental_transaction_revenue": platform_transaction_revenue,
-        "subscription_revenue": subscription_revenue,
         "platform_transaction_revenue": platform_transaction_revenue,
-        "total_platform_revenue": (
-            platform_transaction_revenue + subscription_revenue
-        ),
+        "total_platform_revenue": platform_transaction_revenue,
         "transaction_fee_rate": settings.PLATFORM_TRANSACTION_FEE_RATE,
-        "monthly_subscription": settings.LANDLORD_MONTHLY_SUBSCRIPTION,
         "recent_payments": Payment.objects.select_related(
             "tenant",
             "tenant__house",
@@ -788,6 +814,14 @@ class BuildingCreateViewWeb(LoginRequiredMixin, CreateView):
     success_url = reverse_lazy('building_list')
     
     def form_valid(self, form):
+        # Phase 2: enforce the subscription property limit before saving.
+        if not (self.request.user.is_staff or self.request.user.is_superuser):
+            subscription = current_subscription(self.request.user)
+            count = FlatBuilding.objects.filter(
+                Q(ownership_record__owner_user=self.request.user) | Q(user=self.request.user)
+            ).distinct().count()
+            if not subscription or not within_plan_limits(subscription, properties=count + 1):
+                return HttpResponseRedirect(f"{reverse('subscription_dashboard')}?limit=properties")
         form.instance.user = self.request.user
         response = super().form_valid(form)
         PropertyOwnership.objects.get_or_create(
@@ -1276,7 +1310,9 @@ def reject_payment_request(request, pk):
     return redirect(redirect_url)
 
 
-class IssueListViewWeb(LoginRequiredMixin, ListView):
+class IssueListViewWeb(FeatureRequiredMixin, LoginRequiredMixin, ListView):
+    # Phase 2: gated by maintenance_work_orders.
+    feature_key = Feature.MAINTENANCE_WORK_ORDERS
     model = Issue
     template_name = "issues/issue_list.html"
     context_object_name = "issues"
@@ -1293,7 +1329,9 @@ class IssueListViewWeb(LoginRequiredMixin, ListView):
         return queryset.order_by("-created_at")
 
 
-class IssueDetailViewWeb(LoginRequiredMixin, DetailView):
+class IssueDetailViewWeb(FeatureRequiredMixin, LoginRequiredMixin, DetailView):
+    # Phase 2: gated by maintenance_work_orders.
+    feature_key = Feature.MAINTENANCE_WORK_ORDERS
     model = Issue
     template_name = "issues/issue_detail.html"
     context_object_name = "issue"
@@ -1304,7 +1342,9 @@ class IssueDetailViewWeb(LoginRequiredMixin, DetailView):
         ).select_related("tenant", "tenant__house", "tenant__house__flat_building").prefetch_related("bids__worker", "work_order__worker")
 
 
-class IssueUpdateViewWeb(LoginRequiredMixin, UpdateView):
+class IssueUpdateViewWeb(FeatureRequiredMixin, LoginRequiredMixin, UpdateView):
+    # Phase 2: gated by maintenance_work_orders.
+    feature_key = Feature.MAINTENANCE_WORK_ORDERS
     model = Issue
     fields = ["status"]
     template_name = "issues/issue_form.html"
@@ -1664,6 +1704,7 @@ def bulk_create_rent_charges(request):
 
 
 
+@require_feature(Feature.SMS_RENT_REMINDERS)
 @login_required
 def send_rent_reminders(request):
     """Manual trigger for sending rent reminders"""
@@ -1828,6 +1869,7 @@ def expense_delete(request, pk):
 # BID REVIEW VIEWS (Landlord accepts/rejects worker bids)
 # ============================================================================
 
+@require_feature(Feature.VENDOR_BIDDING)
 @login_required
 def issue_bids(request, issue_id):
     """View all bids on a specific issue"""
@@ -1843,6 +1885,7 @@ def issue_bids(request, issue_id):
     return render(request, "expenses/issue_bids.html", context)
 
 
+@require_feature(Feature.VENDOR_BIDDING)
 @login_required
 @require_POST
 def accept_bid(request, bid_id):
@@ -1918,6 +1961,7 @@ def house_image_delete(request, house_pk, image_pk):
     return redirect("house_images", house_pk=house.pk)
 
 
+@require_feature(Feature.VENDOR_BIDDING)
 @login_required
 @require_POST
 def reject_bid(request, bid_id):

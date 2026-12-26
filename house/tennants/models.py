@@ -473,6 +473,7 @@ class Subscription(models.Model):
         ("active", "Active"),
         ("past_due", "Past due"),
         ("cancelled", "Cancelled"),
+        ("expired", "Expired"),
     ]
     plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, related_name="subscriptions")
     subscriber = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name="subscriptions")
@@ -482,6 +483,13 @@ class Subscription(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
+    trial_started_at = models.DateTimeField(null=True, blank=True)
+    trial_ends_at = models.DateTimeField(null=True, blank=True)
+    current_period_start = models.DateTimeField(null=True, blank=True)
+    current_period_end = models.DateTimeField(null=True, blank=True)
+    cancel_at_period_end = models.BooleanField(default=False)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    grace_period_ends_at = models.DateTimeField(null=True, blank=True)
     external_reference = models.CharField(max_length=160, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -502,6 +510,93 @@ class Subscription(models.Model):
     @property
     def is_current(self):
         return self.status in {"trialing", "active"} and (self.ends_at is None or self.ends_at >= timezone.now())
+
+
+class SubscriptionEvent(models.Model):
+    EVENT_TYPES = [
+        ("trial_started", "Trial started"),
+        ("trial_ended", "Trial ended"),
+        ("activated", "Activated"),
+        ("renewed", "Renewed"),
+        ("marked_past_due", "Marked past due"),
+        ("recovered", "Recovered"),
+        ("cancelled", "Cancelled"),
+        ("expired", "Expired"),
+        ("plan_changed", "Plan changed"),
+    ]
+
+    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="events")
+    event_type = models.CharField(max_length=32, choices=EVENT_TYPES)
+    from_status = models.CharField(max_length=20, blank=True)
+    to_status = models.CharField(max_length=20)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class SubscriptionInvoice(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("paid", "Paid"),
+        ("failed", "Failed"),
+        ("void", "Void"),
+    ]
+
+    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="invoices")
+    invoice_number = models.CharField(max_length=32, unique=True)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    amount_due = models.DecimalField(max_digits=10, decimal_places=2)
+    amount_paid = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(max_length=3, default="LSL")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    due_date = models.DateField()
+    paid_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["subscription", "period_start"],
+                name="unique_invoice_per_subscription_period",
+            ),
+        ]
+
+    @property
+    def balance_due(self):
+        return self.amount_due - self.amount_paid
+
+
+class SubscriptionPayment(models.Model):
+    PROVIDER_CHOICES = [
+        ("mpesa", "M-Pesa"),
+        ("ecocash", "EcoCash"),
+        ("bank", "Bank transfer"),
+        ("card", "Card"),
+        ("manual", "Manual verification"),
+    ]
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("pending_verification", "Pending verification"),
+        ("settled", "Settled"),
+        ("failed", "Failed"),
+        ("refunded", "Refunded"),
+    ]
+
+    invoice = models.ForeignKey(SubscriptionInvoice, on_delete=models.CASCADE, related_name="payments")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=3, default="LSL")
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES)
+    idempotency_key = models.CharField(max_length=64, unique=True)
+    provider_reference = models.CharField(max_length=128, null=True, blank=True, unique=True)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default="pending")
+    raw_response = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    settled_at = models.DateTimeField(null=True, blank=True)
 
 
 class SubscriptionChangeRequest(models.Model):

@@ -11,6 +11,8 @@ from tennants.forms import PropertyValuationForm
 from tennants.models import PropertyValuation
 from tennants.services.investment_metrics import portfolio_metrics, property_metrics, AUTOMATED_CAP_RATE
 from tennants.services.property_access import accessible_buildings
+from tennants.decorators import require_feature
+from tennants.services.features import Feature
 
 
 def _selected_building_ids(request, user):
@@ -19,6 +21,7 @@ def _selected_building_ids(request, user):
     return requested & allowed if requested else None
 
 
+@require_feature(Feature.INVESTMENT_ANALYTICS)
 @login_required
 def investment_dashboard(request):
     buildings = accessible_buildings(request.user, "finance")
@@ -31,6 +34,7 @@ def investment_dashboard(request):
     })
 
 
+@require_feature(Feature.INVESTMENT_ANALYTICS)
 @login_required
 def valuation_create(request, building_pk):
     building = get_object_or_404(accessible_buildings(request.user, "finance"), pk=building_pk)
@@ -45,6 +49,7 @@ def valuation_create(request, building_pk):
     return render(request, "financials/valuation_form.html", {"form": form, "building": building})
 
 
+@require_feature(Feature.INVESTMENT_ANALYTICS)
 @login_required
 @require_POST
 def automated_valuation_create(request, building_pk):
@@ -70,6 +75,7 @@ def automated_valuation_create(request, building_pk):
     return redirect("investment_dashboard")
 
 
+@require_feature(Feature.INVESTMENT_ANALYTICS)
 @login_required
 @require_GET
 def export_investment_csv(request):
@@ -87,6 +93,7 @@ def export_investment_csv(request):
     return response
 
 
+@require_feature(Feature.INVESTMENT_ANALYTICS)
 @login_required
 @require_GET
 def export_investment_xlsx(request):
@@ -114,6 +121,7 @@ def export_investment_xlsx(request):
     return response
 
 
+@require_feature(Feature.INVESTMENT_ANALYTICS)
 @login_required
 @require_GET
 def export_investment_pdf(request):

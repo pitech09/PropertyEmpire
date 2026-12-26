@@ -7,6 +7,7 @@ from decimal import Decimal
 import os
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+from celery.schedules import crontab
 
 
 load_dotenv()
@@ -82,6 +83,7 @@ ECOCASH_API_SECRET = os.getenv("ECOCASH_API_SECRET", "")
 BANK_TRANSFER_ACCOUNT_NAME = os.getenv("BANK_TRANSFER_ACCOUNT_NAME", "")
 BANK_TRANSFER_ACCOUNT_NUMBER = os.getenv("BANK_TRANSFER_ACCOUNT_NUMBER", "")
 BANK_TRANSFER_BANK_NAME = os.getenv("BANK_TRANSFER_BANK_NAME", "")
+COMPANY_MPESA_NUMBER = os.getenv("COMPANY_MPESA_NUMBER", "")
 
 BASE_URL = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
 
@@ -278,6 +280,18 @@ CELERY_BEAT_SCHEDULE = {
         "task": "tennants.services.tasks.generate_rent_charges",
         "schedule": 60 * 60,
     },
+    "process-trial-expirations": {
+        "task": "tennants.tasks.process_trial_expirations",
+        "schedule": crontab(hour=2, minute=0),
+    },
+    "process-subscription-renewals": {
+        "task": "tennants.tasks.process_renewals",
+        "schedule": crontab(hour=3, minute=0),
+    },
+    "expire-past-due-subscriptions": {
+        "task": "tennants.tasks.expire_past_due_subscriptions",
+        "schedule": crontab(hour=4, minute=0),
+    },
 }
 
 
@@ -289,6 +303,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "tennants.middleware.SubscriptionContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -307,6 +322,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "tennants.context_processors.operational_counts",
+                "tennants.context_processors.subscription_context",
             ],
         },
     },
@@ -382,6 +398,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 
 # Cloudinary configuration

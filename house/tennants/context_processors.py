@@ -38,3 +38,48 @@ def operational_counts(request):
         lease__house__flat_building__in=lease_buildings, status="requested"
     ).count()
     return counts
+
+
+def subscription_context(request):
+    """Expose request-scoped subscription state without querying public pages."""
+    empty = {
+        "current_plan": None,
+        "current_subscription": None,
+        "entitlements": {},
+        "is_trialing": False,
+        "trial_days_left": None,
+        "is_past_due": False,
+        "is_expired": False,
+        "is_cancelled": False,
+        "is_active": False,
+    }
+    if not request.user.is_authenticated:
+        return empty
+
+    from datetime import datetime, timezone as dt_timezone
+    from math import ceil
+    from tennants.services.features import subscription_for_entitlements
+
+    subscription = getattr(request, "current_subscription", None)
+    if subscription is None and not (request.user.is_staff or request.user.is_superuser):
+        subscription = subscription_for_entitlements(request.user)
+    if subscription is None:
+        return {**empty, "entitlements": getattr(request, "entitlements", {})}
+
+    trial_days_left = None
+    if subscription.status == "trialing" and subscription.trial_ends_at:
+        end = subscription.trial_ends_at
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=dt_timezone.utc)
+        trial_days_left = max(0, ceil((end - datetime.now(dt_timezone.utc)).total_seconds() / 86400))
+    return {
+        "current_plan": subscription.plan,
+        "current_subscription": subscription,
+        "entitlements": getattr(request, "entitlements", {}),
+        "is_trialing": subscription.status == "trialing",
+        "trial_days_left": trial_days_left,
+        "is_past_due": subscription.status == "past_due",
+        "is_expired": subscription.status == "expired",
+        "is_cancelled": subscription.status == "cancelled",
+        "is_active": subscription.status == "active",
+    }

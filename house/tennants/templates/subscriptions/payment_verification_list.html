@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Subscription Verification - PropertyEmpire{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'owner_dashboard' %}">Platform</a><span>/</span><span>Subscription verification</span></div>
+<div class="page-header"><div><h1 class="page-title">Subscription <span>Verification</span></h1><p class="text-muted">Review payments received into the PropertyEmpire account.</p></div></div>
+<div class="card">
+    {% if payments %}
+    <div class="table-container"><table><thead><tr><th>Invoice</th><th>Subscriber</th><th>Amount paid</th><th>Invoice balance</th><th>Submitted</th><th>Reference</th><th>Actions</th></tr></thead><tbody>
+    {% for payment in payments %}<tr>
+        <td>{{ payment.invoice.invoice_number }}</td>
+        <td>{{ payment.invoice.subscription.subscriber|default:"Organisation subscription" }}</td>
+        <td>M {{ payment.amount|floatformat:2 }}</td>
+        <td>M {{ payment.invoice.balance_due|floatformat:2 }}</td>
+        <td>{{ payment.raw_response.submitted_at|default:payment.created_at|date:"M d, Y H:i" }}</td>
+        <td>{{ payment.provider_reference|default:"-" }}</td>
+        <td><a class="btn btn-sm btn-primary" href="{% url 'subscription_payment_detail' payment.pk %}">Review</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty-state"><h3>No pending subscription payments</h3><p>No pending subscription payments to verify.</p></div>{% endif %}
+</div>
+{% endblock %}

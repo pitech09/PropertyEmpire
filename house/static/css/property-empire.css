@@ -1,0 +1,248 @@
+/* PropertyEmpire application layer
+   Keeps the established blue dashboard palette, but gives every inherited
+   template one calm, responsive visual language. Public/auth pages opt into
+   their own green theme and are intentionally not recoloured here. */
+
+:root {
+    --app-bg: #f4f6f8;
+    --app-surface: #ffffff;
+    --app-surface-soft: #f8fafc;
+    --app-text: #111827;
+    --app-muted: #667085;
+    --app-border: #e4e7ec;
+    --app-blue: #1877f2;
+    --app-blue-dark: #0b5fe5;
+    --app-blue-soft: #eaf2ff;
+    --app-green: #18794e;
+    --app-amber: #a15c00;
+    --app-red: #c9362b;
+    --app-radius: 12px;
+    --app-shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .04);
+}
+
+body.app-shell {
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.app-shell .bg-pattern,
+body.app-shell .grid-bg { display: none; }
+
+body.app-shell .navbar {
+    padding: 0;
+    background: rgba(255, 255, 255, .96);
+    border-bottom: 1px solid var(--app-border);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .03);
+    backdrop-filter: blur(14px);
+}
+
+body.app-shell .navbar-container {
+    min-height: 68px;
+    max-width: 1480px;
+    padding: 0 24px;
+}
+
+body.app-shell .navbar-brand { gap: 10px; }
+body.app-shell .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    transform: none;
+    box-shadow: 0 4px 10px rgba(24, 119, 242, .2);
+}
+body.app-shell .brand-text { font-size: 1.08rem; letter-spacing: -.035em; }
+body.app-shell .brand-text span { color: var(--app-blue); }
+
+body.app-shell .navbar-menu { gap: 16px; }
+body.app-shell .navbar-nav {
+    gap: 2px;
+    padding: 4px;
+    background: var(--app-surface-soft);
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    box-shadow: none;
+}
+body.app-shell .nav-link {
+    padding: 8px 11px;
+    border-radius: 7px;
+    color: var(--app-muted);
+    font-size: .82rem;
+    white-space: nowrap;
+}
+body.app-shell .nav-link:hover { color: var(--app-text); background: #eef2f7; }
+body.app-shell .nav-link.active {
+    color: #fff;
+    background: var(--app-blue);
+    box-shadow: 0 2px 5px rgba(24, 119, 242, .2);
+}
+body.app-shell .nav-count {
+    display: inline-grid;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 4px;
+    padding: 0 4px;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--app-blue-dark);
+    background: #fff;
+    font-size: .68rem;
+    font-weight: 800;
+}
+body.app-shell .user-badge {
+    padding: 5px 9px 5px 6px;
+    border-radius: 9px;
+    background: var(--app-surface);
+    border-color: var(--app-border);
+}
+body.app-shell .user-avatar { width: 28px; height: 28px; border-radius: 8px; }
+body.app-shell .user-name { color: var(--app-text); font-size: .8rem; }
+body.app-shell .btn-logout { padding: 7px 11px; border-radius: 8px; font-size: .78rem; }
+
+body.app-shell .main-content {
+    max-width: 1480px;
+    padding: 32px 24px 56px;
+}
+body.app-shell .page-header {
+    min-height: 64px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom-color: var(--app-border);
+}
+body.app-shell .page-title {
+    color: var(--app-text);
+    font-size: clamp(1.55rem, 2.2vw, 2rem);
+    letter-spacing: -.04em;
+}
+body.app-shell .page-title span {
+    color: var(--app-blue);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+}
+
+body.app-shell .card,
+body.app-shell .stat-card,
+body.app-shell .detail-item,
+body.app-shell .filter-bar,
+body.app-shell .filter-bar-card {
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
+}
+body.app-shell .card { padding: 20px; margin-bottom: 20px; }
+body.app-shell .card:hover,
+body.app-shell .stat-card:hover { border-color: #cfd7e3; box-shadow: 0 10px 28px rgba(16, 24, 40, .08); }
+body.app-shell .card-header { margin-bottom: 18px; padding-bottom: 14px; }
+body.app-shell .card-title { font-size: 1rem; letter-spacing: -.015em; }
+
+body.app-shell .stats-grid { gap: 14px; margin-bottom: 20px; }
+body.app-shell .stat-card { padding: 18px; text-align: left; }
+body.app-shell .stat-card-icon { margin: 0 0 14px; width: 38px; height: 38px; border-radius: 10px; }
+body.app-shell .stat-value {
+    color: var(--app-text);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-size: 1.85rem;
+    letter-spacing: -.04em;
+}
+body.app-shell .stat-label { color: var(--app-muted); font-size: .75rem; text-transform: none; letter-spacing: 0; }
+
+body.app-shell .btn {
+    min-height: 40px;
+    padding: 9px 14px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-size: .84rem;
+}
+body.app-shell .btn-primary { background: var(--app-blue); }
+body.app-shell .btn-primary:hover { background: var(--app-blue-dark); box-shadow: 0 5px 12px rgba(24, 119, 242, .18); }
+body.app-shell .btn-secondary { color: var(--app-text); background: #fff; border-color: var(--app-border); }
+body.app-shell .btn-secondary:hover { color: var(--app-blue-dark); background: var(--app-blue-soft); border-color: #b9d3ff; }
+
+body.app-shell .table-container { border: 1px solid var(--app-border); border-radius: 10px; box-shadow: none; }
+body.app-shell th { color: var(--app-muted); background: #f8fafc; border-bottom: 1px solid var(--app-border); font-size: .69rem; }
+body.app-shell td { color: #475467; border-bottom-color: var(--app-border); }
+body.app-shell tr:hover td { background: #f8fbff; }
+
+body.app-shell .form-label { color: #344054; font-size: .82rem; }
+body.app-shell .form-control,
+body.app-shell .card form input:not([type="hidden"]):not(.form-control),
+body.app-shell .card form select:not(.form-control),
+body.app-shell .card form textarea:not(.form-control) {
+    min-height: 44px;
+    border-color: #d0d5dd;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--app-text);
+    font-size: .92rem;
+}
+body.app-shell .form-control:focus,
+body.app-shell .card form input:focus,
+body.app-shell .card form select:focus,
+body.app-shell .card form textarea:focus { border-color: var(--app-blue); box-shadow: 0 0 0 3px rgba(24, 119, 242, .13); }
+body.app-shell .form-help { color: var(--app-muted); }
+body.app-shell .form-error { color: var(--app-red); }
+
+body.app-shell .alert { border-radius: 9px; padding: 12px 14px; font-size: .87rem; }
+body.app-shell .alert-success { color: #146c43; background: #ecfdf3; border-color: #abefc6; }
+body.app-shell .alert-error { color: #b42318; background: #fef3f2; border-color: #fecdca; }
+body.app-shell .alert-warning { color: #93370d; background: #fffaeb; border-color: #fedf89; }
+body.app-shell .badge { padding: 4px 8px; border-radius: 999px; font-size: .69rem; }
+
+body.app-shell .action-tile {
+    min-height: 118px;
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--app-surface);
+    border-color: var(--app-border);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .03);
+}
+body.app-shell .action-tile:hover { transform: translateY(-2px); background: #fbfdff; border-color: #b9d3ff; box-shadow: 0 8px 20px rgba(24, 119, 242, .08); }
+body.app-shell .action-tile .tile-icon { width: 34px; height: 34px; border-radius: 9px; }
+body.app-shell .action-tile .tile-label { font-size: .86rem; }
+body.app-shell .action-tile .tile-desc { color: var(--app-muted); font-size: .75rem; }
+
+body.app-shell .hero-banner {
+    padding: 26px 28px;
+    border: 1px solid #cfe0fb;
+    border-radius: 14px;
+    background: linear-gradient(110deg, #eef5ff 0%, #fff 72%);
+    box-shadow: var(--app-shadow);
+}
+body.app-shell .hero-banner::after { display: none; }
+body.app-shell .hero-greeting { color: var(--app-blue-dark); font-size: .7rem; }
+body.app-shell .hero-title { color: var(--app-text); font-size: clamp(1.6rem, 3vw, 2.25rem); }
+body.app-shell .hero-title span { color: var(--app-blue); background: none; -webkit-text-fill-color: currentColor; }
+body.app-shell .hero-subtitle { color: var(--app-muted); }
+
+body.app-shell .empty-state { padding: 48px 20px; }
+body.app-shell .empty-state h3 { color: var(--app-text); font-size: 1rem; }
+body.app-shell .empty-state p { color: var(--app-muted); }
+
+body.app-shell .mobile-nav-toggle { color: var(--app-text); background: #fff; border-color: var(--app-border); }
+body.app-shell :focus-visible { outline: 3px solid rgba(24, 119, 242, .35); outline-offset: 2px; }
+
+@media (max-width: 1049px) {
+    body.app-shell .navbar-container { padding: 10px 16px; }
+    body.app-shell .navbar-menu { padding-top: 10px; }
+    body.app-shell .navbar-nav { background: #f8fafc; }
+}
+
+@media (max-width: 767px) {
+    body.app-shell .main-content { padding: 22px 14px 40px; }
+    body.app-shell .card { padding: 16px; }
+    body.app-shell .page-title { font-size: 1.5rem; }
+    body.app-shell .hero-banner { padding: 20px; }
+    body.app-shell .stat-card { padding: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.app-shell *, body.app-shell *::before, body.app-shell *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}

@@ -22,10 +22,6 @@
         <div class="stat-label">Transaction Fees</div>
     </div>
     <div class="stat-card">
-        <div class="stat-value">M {{ subscription_revenue|floatformat:2 }}</div>
-        <div class="stat-label">Monthly Subscriptions</div>
-    </div>
-    <div class="stat-card">
         <div class="stat-value">M {{ total_collected|floatformat:2 }}</div>
         <div class="stat-label">Landlord Rent Collected</div>
     </div>
@@ -67,10 +63,6 @@
         <div class="detail-item">
             <div class="detail-label">Transaction Fee Rate</div>
             <div class="detail-value">{{ transaction_fee_rate|floatformat:2 }}</div>
-        </div>
-        <div class="detail-item">
-            <div class="detail-label">Monthly Subscription Per Landlord</div>
-            <div class="detail-value">M {{ monthly_subscription|floatformat:2 }}</div>
         </div>
     </div>
 </div>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Subscription Payment Review - PropertyEmpire{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'subscription_payments_verification' %}">Subscription verification</a><span>/</span><span>{{ payment.invoice.invoice_number }}</span></div>
+<div class="page-header"><div><h1 class="page-title">Review <span>Subscription Payment</span></h1><p class="text-muted">Verify the platform account receipt before activating the subscription.</p></div></div>
+<div class="card"><div class="card-header"><h2 class="card-title">Payment details</h2><span class="badge {% if payment.status == 'settled' %}badge-success{% elif payment.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">{{ payment.get_status_display }}</span></div>
+<div class="detail-grid">
+<div class="detail-item"><div class="detail-label">Invoice</div><div class="detail-value">{{ payment.invoice.invoice_number }}</div></div>
+<div class="detail-item"><div class="detail-label">Subscriber</div><div class="detail-value">{{ payment.invoice.subscription.subscriber|default:"Organisation subscription" }}</div></div>
+<div class="detail-item"><div class="detail-label">Plan</div><div class="detail-value">{{ payment.invoice.subscription.plan.name }}</div></div>
+<div class="detail-item"><div class="detail-label">Submitted amount</div><div class="detail-value">M {{ payment.amount|floatformat:2 }}</div></div>
+<div class="detail-item"><div class="detail-label">Invoice balance</div><div class="detail-value">M {{ payment.invoice.balance_due|floatformat:2 }}</div></div>
+<div class="detail-item"><div class="detail-label">Reference</div><div class="detail-value">{{ payment.provider_reference|default:"-" }}</div></div>
+<div class="detail-item"><div class="detail-label">Submitted at</div><div class="detail-value">{{ payment.raw_response.submitted_at|default:payment.created_at|date:"M d, Y H:i" }}</div></div>
+</div>
+{% if payment.raw_response.proof_file %}<p><strong>Proof file:</strong> {{ payment.raw_response.proof_file.name }} ({{ payment.raw_response.proof_file.content_type }}, {{ payment.raw_response.proof_file.size }} bytes)</p>{% endif %}
+</div>
+{% if payment.status == "pending_verification" %}<div class="card"><div style="display:flex;gap:.75rem;flex-wrap:wrap"><form method="post" action="{% url 'subscription_payment_approve' payment.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Approve and activate</button></form><form method="post" action="{% url 'subscription_payment_reject' payment.pk %}">{% csrf_token %}<input class="form-control" name="rejection_reason" required placeholder="Reason for rejection"><button class="btn btn-secondary" type="submit">Reject proof</button></form></div></div>{% endif %}
+{% endblock %}

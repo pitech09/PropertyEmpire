@@ -48,7 +48,18 @@ from tennants.views.marketplace import (
     investment_enquiry_respond, authorised_investment_report,
 )
 from tennants.views.insights import institutional_dashboard, institutional_report_csv
-from tennants.views.subscriptions import subscription_dashboard, subscription_request_change, subscription_record_usage
+from tennants.views.subscriptions import (
+    subscription_dashboard, subscription_request_change, subscription_record_usage,
+    subscription_cancel, subscription_reactivate,
+)
+from tennants.views.subscription_payments import (
+    subscription_initiate_payment,
+    subscription_payment_submit_proof,
+    subscription_payments_verification,
+    subscription_payment_detail,
+    subscription_payment_approve,
+    subscription_payment_reject,
+)
 from tennants.views.leasing import (
     rental_application_create, showing_request_create,
     rental_application_list, rental_application_review,
@@ -115,6 +126,14 @@ urlpatterns = [
     path('subscriptions/', subscription_dashboard, name='subscription_dashboard'),
     path('subscriptions/request-change/', subscription_request_change, name='subscription_request_change'),
     path('subscriptions/record-usage/', subscription_record_usage, name='subscription_record_usage'),
+    path('subscriptions/cancel/', subscription_cancel, name='subscription_cancel'),
+    path('subscriptions/reactivate/', subscription_reactivate, name='subscription_reactivate'),
+    path('subscriptions/pay/<int:invoice_pk>/', subscription_initiate_payment, name='subscription_pay'),
+    path('subscriptions/pay/<int:payment_pk>/proof/', subscription_payment_submit_proof, name='subscription_payment_submit_proof'),
+    path('subscriptions/verification/', subscription_payments_verification, name='subscription_payments_verification'),
+    path('subscriptions/verification/<int:payment_pk>/', subscription_payment_detail, name='subscription_payment_detail'),
+    path('subscriptions/verification/<int:payment_pk>/approve/', subscription_payment_approve, name='subscription_payment_approve'),
+    path('subscriptions/verification/<int:payment_pk>/reject/', subscription_payment_reject, name='subscription_payment_reject'),
     path('properties/<int:house_pk>/apply/', rental_application_create, name='rental_application_create'),
     path('properties/<int:house_pk>/showing/', showing_request_create, name='showing_request_create'),
     path('applications/', rental_application_list, name='rental_application_list'),

@@ -9,6 +9,8 @@ from tennants.forms import InvestmentEnquiryForm, MarketplaceListingForm
 from tennants.models import InvestmentEnquiry, MarketplaceListing, SavedOpportunity
 from tennants.services.investment_metrics import property_metrics
 from tennants.services.property_access import accessible_buildings, can_access_building, ensure_role, record_property_event
+from tennants.decorators import require_feature
+from tennants.services.features import Feature
 
 
 def marketplace_list(request):
@@ -60,6 +62,7 @@ def marketplace_detail(request, pk):
     return render(request, "marketplace/detail.html", {"listing": listing, "metrics": metrics, "saved": saved})
 
 
+@require_feature(Feature.MARKETPLACE_PUBLISH)
 @login_required
 def listing_create(request):
     buildings = accessible_buildings(request.user, "property")
