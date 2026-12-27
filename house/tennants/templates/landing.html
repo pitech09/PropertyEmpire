@@ -243,6 +243,19 @@ body.landing {
 .contact p { margin: 0 0 10px; font-size: .82rem; color: var(--text-soft); }
 .contact p strong { color: var(--text); }
 .contact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.leasing-options { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.leasing-options-label { margin: 0 0 8px; color: var(--text-soft); font-size: .78rem; font-weight: 700; }
+.leasing-house { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.leasing-house-name { min-width: 110px; color: var(--text); font-size: .82rem; font-weight: 700; }
+.leasing-button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 6px 10px; border-radius: 7px; color: #fff; background: var(--primary); font-size: .76rem; font-weight: 750; text-decoration: none; }
+.leasing-button:hover { background: var(--primary-dark); }
+.leasing-button.secondary { color: var(--primary); background: var(--bg-alt); }
+.leasing-button.secondary:hover { color: #fff; }
+@media (max-width: 540px) {
+    .leasing-house { align-items: stretch; }
+    .leasing-house-name { flex-basis: 100%; }
+    .leasing-button { flex: 1 1 calc(50% - 8px); }
+}
 .contact-button {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 8px 14px; border-radius: 999px;
@@ -668,6 +681,19 @@ body.landing {
                     </div>
 
                     <a class="details-button" href="{% url 'public_building_detail' building.pk %}">View more details</a>
+
+                    {% if building.available_houses %}
+                    <div class="leasing-options" aria-label="Apply or request a viewing">
+                        <p class="leasing-options-label">Apply or arrange a viewing</p>
+                        {% for house in building.available_houses %}
+                        <div class="leasing-house">
+                            <span class="leasing-house-name">House {{ house.house_number }} · M {{ house.house_rent_amount|floatformat:2 }}/mo</span>
+                            <a class="leasing-button" href="{% url 'rental_application_create' house.pk %}">Apply to rent</a>
+                            <a class="leasing-button secondary" href="{% url 'showing_request_create' house.pk %}">Request viewing</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
 
                     <div class="contact">
                         {% if building.landlord_phone %}

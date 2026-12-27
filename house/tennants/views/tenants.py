@@ -3,6 +3,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.http import JsonResponse
 from django.db import transaction
+from django.db.models import F, Sum, Value, DecimalField, ExpressionWrapper
+from django.db.models.functions import Coalesce
 from decimal import Decimal, InvalidOperation
 
 from tennants.models import Tenant, Payment, RentCharge, Issue
@@ -28,10 +30,21 @@ def tenant_dashboard(request):
     if tenant is None:
         return HttpResponseForbidden()
 
-    payments = Payment.objects.filter(tenant=tenant).order_by("-paid_at")
-    charges = RentCharge.objects.filter(tenant=tenant).order_by("-year", "-month")
-    issues = Issue.objects.filter(tenant=tenant).order_by("-created_at")
-    payment_requests = (
+    payments = list(Payment.objects.filter(tenant=tenant).order_by("-paid_at"))
+    zero_amount = Value(Decimal("0.00"), output_field=DecimalField(max_digits=10, decimal_places=2))
+    charges = list(
+        RentCharge.objects.filter(tenant=tenant)
+        .annotate(
+            paid_total=Coalesce(Sum("payments__amount"), zero_amount),
+            outstanding_balance=ExpressionWrapper(
+                F("amount_due") - Coalesce(Sum("payments__amount"), zero_amount),
+                output_field=DecimalField(max_digits=10, decimal_places=2),
+            ),
+        )
+        .order_by("-year", "-month")
+    )
+    issues = list(Issue.objects.filter(tenant=tenant).order_by("-created_at"))
+    payment_requests = list(
         PaymentRequest.objects.filter(tenant=tenant)
         .select_related("rent_charge")
         .order_by("-created_at")[:10]
@@ -45,7 +58,7 @@ def tenant_dashboard(request):
         (
             c
             for c in charges
-            if not c.is_paid and c.id not in pending_charge_ids
+            if c.outstanding_balance > 0 and c.id not in pending_charge_ids
         ),
         None,
     )
@@ -56,13 +69,13 @@ def tenant_dashboard(request):
     context = {
         "tenant": tenant,
         "payments": payments,
-        "payment_count": payments.count(),
+        "payment_count": len(payments),
         "charges": charges,
-        "charge_count": charges.count(),
+        "charge_count": len(charges),
         "issues": issues,
-        "issue_count": issues.count(),
+        "issue_count": len(issues),
         "payment_requests": payment_requests,
-        "payment_request_count": payment_requests.count(),
+        "payment_request_count": len(payment_requests),
         "pending_charge_ids": pending_charge_ids,
         "next_unpaid_charge": next_unpaid_charge,
         "balance": total_due - total_paid,

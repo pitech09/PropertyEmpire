@@ -233,8 +233,8 @@
                     <td style="color: var(--text); font-weight: 600;">{{ building.building_name }}</td>
                     <td>{{ building.address }}</td>
                     <td>{{ building.number_of_houses }}</td>
-                    <td><span class="badge badge-success">{{ building.how_many_occupied }}</span></td>
-                    <td><span class="badge badge-warning">{{ building.vacant_houses }}</span></td>
+                    <td><span class="badge badge-success">{{ building.occupied_house_count }}</span></td>
+                    <td><span class="badge badge-warning">{{ building.vacant_house_count }}</span></td>
                     <td>
                         <div class="action-buttons">
                             <a href="{% url 'building_detail' building.pk %}" class="btn-icon" title="View {{ building.building_name }}" aria-label="View {{ building.building_name }}">{% include "_icons.html" with name="eye" %}</a>
@@ -459,8 +459,8 @@
                     <td style="color: var(--text); font-weight: 600;">{{ charge.tenant.full_name }}</td>
                     <td>{{ charge.get_month_display }} {{ charge.year }}</td>
                     <td>M {{ charge.amount_due }}</td>
-                    <td style="color: var(--success);">M {{ charge.total_paid }}</td>
-                    <td style="color: var(--danger); font-weight: 600;">M {{ charge.balance }}</td>
+                    <td style="color: var(--success);">M {{ charge.paid_total }}</td>
+                    <td style="color: var(--danger); font-weight: 600;">M {{ charge.outstanding_balance }}</td>
                     <td>
                         <div class="action-buttons">
                             <a href="{% url 'rent_charge_detail' charge.pk %}" class="btn-icon" title="View">

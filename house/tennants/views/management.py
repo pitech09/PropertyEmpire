@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, ExpressionWrapper, F, IntegerField, Q
 from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -47,9 +47,30 @@ def _staff_limit_redirect(request, building):
 
 @login_required
 def manager_dashboard(request):
-    buildings = accessible_buildings(request.user, "property").prefetch_related("houses")
-    total_houses = sum(building.houses.count() for building in buildings)
-    occupied_houses = sum(building.houses.filter(occupation=True).count() for building in buildings)
+    occupied_count = Count(
+        "houses",
+        filter=Q(houses__occupation=True),
+        distinct=True,
+    )
+    house_count = Count("houses", distinct=True)
+    buildings = accessible_buildings(request.user, "property").annotate(
+        house_count=house_count,
+        occupied_house_count=occupied_count,
+        vacant_house_count=ExpressionWrapper(
+            F("number_of_houses") - occupied_count,
+            output_field=IntegerField(),
+        ),
+    )
+    portfolio_totals = buildings.aggregate(
+        total_houses=Count("houses", distinct=True),
+        occupied_houses=Count(
+            "houses",
+            filter=Q(houses__occupation=True),
+            distinct=True,
+        ),
+    )
+    total_houses = portfolio_totals["total_houses"] or 0
+    occupied_houses = portfolio_totals["occupied_houses"] or 0
     assignments = PropertyManagerAssignment.objects.filter(
         manager=request.user, building__in=buildings, status="accepted"
     ).select_related("building")

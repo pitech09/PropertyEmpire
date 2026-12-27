@@ -42,7 +42,7 @@
             <h2 class="card-title" style="margin-bottom: 0.25rem;">Make a rent payment</h2>
             <p style="margin: 0; color: var(--text-secondary);">Your next outstanding charge is {{ next_unpaid_charge.get_month_display }} {{ next_unpaid_charge.year }}.</p>
         </div>
-        <strong style="font-size: 1.2rem; color: var(--primary);">M {{ next_unpaid_charge.balance }}</strong>
+            <strong style="font-size: 1.2rem; color: var(--primary);">M {{ next_unpaid_charge.outstanding_balance }}</strong>
     </div>
     <p style="margin: 0 0 1rem; color: var(--text-secondary);">Submit your payment details for your landlord to confirm. It will appear in payment history after approval.</p>
     <a href="{% url 'initiate_payment' next_unpaid_charge.id %}" class="btn btn-primary">Initiate payment</a>
@@ -147,13 +147,13 @@
                     <td>M {{ charge.amount_due }}</td>
 
                     <td>
-                        <span class="badge {% if charge.is_paid %}badge-success{% else %}badge-warning{% endif %}">
-                            {% if charge.is_paid %}Paid{% else %}Outstanding{% endif %}
+                        <span class="badge {% if charge.outstanding_balance <= 0 %}badge-success{% else %}badge-warning{% endif %}">
+                            {% if charge.outstanding_balance <= 0 %}Paid{% else %}Outstanding{% endif %}
                         </span>
                     </td>
 
                     <td>
-                        {% if charge.is_paid %}
+                        {% if charge.outstanding_balance <= 0 %}
                             <span style="color: var(--text-secondary); font-size: 0.9rem;">
                                  Settled
                             </span>
@@ -161,7 +161,7 @@
                             <span class="badge badge-info">Pending Review</span>
                         {% else %}
                             <a href="{% url 'initiate_payment' charge.id %}" class="btn btn-sm btn-primary">
-                                Initiate payment · M{{ charge.balance }}
+                                Initiate payment · M{{ charge.outstanding_balance }}
                             </a>
                         {% endif %}
                     </td>

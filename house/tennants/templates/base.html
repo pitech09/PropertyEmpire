@@ -130,6 +130,15 @@
             display: flex;
         }
 
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
         #page-loader.fade-out {
             opacity: 0;
             pointer-events: none;
@@ -1451,9 +1460,13 @@
             if (document.readyState === 'complete') {
                 hideLoader();
             } else {
-                window.addEventListener('load', hideLoader);
+                // Do not keep the whole page blocked on a slow image or font.
+                // Content is usable once the DOM is ready; the load event still
+                // fades the overlay earlier when the page finishes quickly.
+                document.addEventListener('DOMContentLoaded', hideLoader, { once: true });
+                window.addEventListener('load', hideLoader, { once: true });
                 document.addEventListener('DOMContentLoaded', function() {
-                    setTimeout(hideLoader, 5000);
+                    setTimeout(hideLoader, 1200);
                 });
             }
         })();

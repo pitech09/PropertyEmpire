@@ -21,7 +21,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.core.cache import cache
-from django.db.models import Count, Sum, F, Q, Value, ExpressionWrapper, DecimalField, Exists, OuterRef, Prefetch
+from django.db.models import Count, Sum, F, Q, Value, ExpressionWrapper, DecimalField, IntegerField, Exists, OuterRef, Prefetch
 from django.db.models.functions import Coalesce, Greatest
 from django.core.exceptions import ValidationError
 from rest_framework.decorators import permission_classes
@@ -284,10 +284,17 @@ def _landing_search_results(search_query):
                     | Q(house_size__icontains=term)
                 )
     matching_building_ids = houses.values_list("flat_building_id", flat=True).distinct()
+    # Public cards only render gallery images for available homes. Avoid
+    # loading image rows for occupied homes into the response payload.
+    available_images = HouseImage.objects.filter(
+        house__occupation=False
+    ).exclude(house__tenants__is_active=True)
     buildings = FlatBuilding.objects.filter(pk__in=matching_building_ids).prefetch_related(
         Prefetch(
             "houses",
-            queryset=House.objects.prefetch_related("images").annotate(
+            queryset=House.objects.prefetch_related(
+                Prefetch("images", queryset=available_images)
+            ).annotate(
                 has_active_tenant=Exists(
                     Tenant.objects.filter(house=OuterRef("pk"), is_active=True)
                 )
@@ -422,7 +429,18 @@ class ForgotPasswordViewWeb(APIView):
 @login_required
 def dashboard(request):
     """Main dashboard showing summary stats"""
-    buildings = accessible_buildings(request.user)
+    occupied_count = Count(
+        "houses",
+        filter=Q(houses__occupation=True),
+        distinct=True,
+    )
+    buildings = accessible_buildings(request.user).annotate(
+        occupied_house_count=occupied_count,
+        vacant_house_count=ExpressionWrapper(
+            F("number_of_houses") - occupied_count,
+            output_field=IntegerField(),
+        ),
+    )
     total_houses = House.objects.filter(flat_building__in=buildings).count()
     occupied_houses = House.objects.filter(flat_building__in=buildings, occupation=True).count()
     active_tenants = Tenant.objects.filter(house__flat_building__in=buildings, is_active=True).count()
@@ -431,14 +449,18 @@ def dashboard(request):
     # saved without a `user` are still attributed to the right landlord.
     recent_payments = Payment.objects.filter(
         tenant__house__flat_building__in=buildings
-    ).order_by('-paid_at')[:5]
+    ).select_related("tenant", "rent_charge").order_by('-paid_at')[:5]
 
-    unpaid_charges = [
-        charge for charge in RentCharge.objects.filter(
-            tenant__house__flat_building__in=buildings
-        ).select_related("tenant", "tenant__house").order_by("-year", "-month")
-        if not charge.is_paid
-    ][:5]
+    zero_amount = Value(Decimal("0.00"), output_field=DecimalField(max_digits=10, decimal_places=2))
+    unpaid_charges = RentCharge.objects.filter(
+        tenant__house__flat_building__in=buildings
+    ).select_related("tenant", "tenant__house").annotate(
+        paid_total=Coalesce(Sum("payments__amount"), zero_amount),
+        outstanding_balance=ExpressionWrapper(
+            F("amount_due") - Coalesce(Sum("payments__amount"), zero_amount),
+            output_field=DecimalField(max_digits=10, decimal_places=2),
+        ),
+    ).filter(outstanding_balance__gt=0).order_by("-year", "-month")[:5]
 
     recent_issues = Issue.objects.filter(
         tenant__house__flat_building__in=buildings
@@ -1062,7 +1084,14 @@ class PublicBuildingDetailView(DetailView):
         return FlatBuilding.objects.select_related("user").prefetch_related(
             Prefetch(
                 "houses",
-                queryset=House.objects.prefetch_related("images").annotate(
+                queryset=House.objects.prefetch_related(
+                    Prefetch(
+                        "images",
+                        queryset=HouseImage.objects.filter(
+                            house__occupation=False
+                        ).exclude(house__tenants__is_active=True),
+                    )
+                ).annotate(
                     has_active_tenant=Exists(
                         Tenant.objects.filter(house=OuterRef("pk"), is_active=True)
                     )
