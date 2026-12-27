@@ -3,7 +3,7 @@ from .models import (House, HouseImage, Payment, Tenant, FlatBuilding, LandlordP
                      RentCharge, PaymentRequest, Worker, Expense, MaintenanceBid,
                      PropertyManagerInvitation, PropertyManagerAssignment, PropertyWorkerAssignment, Lease, LeaseTemplate, PropertyRule,
                      PropertyValuation, MarketplaceListing, InvestmentEnquiry, MaintenanceWorkOrder,
-                     RentalApplication, ShowingRequest)
+                     RentalApplication, ShowingRequest, SubscriptionPlan)
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from phonenumber_field.formfields import PhoneNumberField
