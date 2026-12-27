@@ -251,6 +251,8 @@ body.landing {
 .leasing-button:hover { background: var(--primary-dark); }
 .leasing-button.secondary { color: var(--primary); background: var(--bg-alt); }
 .leasing-button.secondary:hover { color: #fff; }
+.leasing-contact { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-soft); font-size: .78rem; }
+.leasing-contact a { color: var(--primary); font-weight: 700; text-decoration: none; }
 @media (max-width: 540px) {
     .leasing-house { align-items: stretch; }
     .leasing-house-name { flex-basis: 100%; }
@@ -690,24 +692,15 @@ body.landing {
                             <span class="leasing-house-name">House {{ house.house_number }} · M {{ house.house_rent_amount|floatformat:2 }}/mo</span>
                             <a class="leasing-button" href="{% url 'rental_application_create' house.pk %}">Apply to rent</a>
                             <a class="leasing-button secondary" href="{% url 'showing_request_create' house.pk %}">Request viewing</a>
+                            <span class="leasing-contact">
+                                {% if building.landlord_phone %}<span>Landlord: {{ building.landlord_phone }}</span><a href="tel:{{ building.landlord_phone }}">Call</a>{% endif %}
+                                {% if building.landlord_whatsapp_url %}<a href="{{ building.landlord_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+                            </span>
                         </div>
                         {% endfor %}
                     </div>
                     {% endif %}
 
-                    <div class="contact">
-                        {% if building.landlord_phone %}
-                            <p>Landlord: <strong>{{ building.landlord_phone }}</strong></p>
-                            <div class="contact-actions">
-                                <a class="contact-button call" href="tel:{{ building.landlord_phone }}">Call</a>
-                                {% if building.landlord_whatsapp_url %}
-                                <a class="contact-button whatsapp" href="{{ building.landlord_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>
-                                {% endif %}
-                            </div>
-                        {% else %}
-                            <p>The landlord has not added a public phone number yet.</p>
-                        {% endif %}
-                    </div>
                 </div>
             </article>
             {% endfor %}

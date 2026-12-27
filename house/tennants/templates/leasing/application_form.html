@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <style>
-    :root:root { --apply-bg:#FAF8F5; --apply-surface:#fff; --apply-primary:#3D6B5E; --apply-dark:#2E5449; --apply-text:#1F2A24; --apply-soft:#5C6B63; --apply-border:#E3DDD3; --apply-danger:#B44A3D; }
+    :root:root { --apply-bg:#F4F6F8; --apply-surface:#fff; --apply-primary:#1877F2; --apply-dark:#0B5FE5; --apply-text:#111827; --apply-soft:#667085; --apply-border:#E4E7EC; --apply-danger:#C9362B; }
     body.landing > .navbar { display:none !important; }
     body.landing { background:var(--apply-bg); color:var(--apply-text); padding:24px; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
     .application-shell { width:min(1080px,100%); margin:0 auto; }
@@ -16,11 +16,11 @@
     .application-panel:after { position:absolute; right:-120px; bottom:-120px; width:320px; height:320px; border:44px solid rgba(255,255,255,.06); border-radius:50%; content:""; }
     .application-mark { display:inline-grid; width:40px; height:40px; place-items:center; margin-bottom:32px; background:rgba(255,255,255,.14); border-radius:10px; font-size:.76rem; font-weight:700; }
     .application-panel h1 { margin:0 0 16px; font-size:clamp(1.8rem,3vw,2.35rem); line-height:1.12; letter-spacing:-.03em; }
-    .application-panel h1 span { display:block; color:#E8DBC4; font-family:Georgia,serif; font-style:italic; font-weight:400; }
+    .application-panel h1 span { display:block; color:#DBEAFE; font-family:Georgia,serif; font-style:italic; font-weight:400; }
     .application-lead { max-width:320px; margin:0 0 28px; color:rgba(255,255,255,.82); font-size:.95rem; }
     .application-benefits { display:flex; flex-direction:column; gap:13px; margin:0; padding:0; list-style:none; }
     .application-benefits li { display:flex; gap:12px; color:rgba(255,255,255,.92); font-size:.9rem; }
-    .application-benefits li:before { flex:none; width:6px; height:6px; margin-top:8px; border-radius:50%; background:#C8A97E; content:""; }
+    .application-benefits li:before { flex:none; width:6px; height:6px; margin-top:8px; border-radius:50%; background:#DBEAFE; content:""; }
     .application-context { position:relative; z-index:1; padding-top:22px; border-top:1px solid rgba(255,255,255,.16); }
     .application-context-label { margin-bottom:6px; color:rgba(255,255,255,.68); font-size:.68rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; }
     .application-context-value { color:#fff; font-size:.95rem; font-weight:600; }
@@ -30,8 +30,8 @@
     .application-card-intro { margin:0 0 24px; color:var(--apply-soft); font-size:.9rem; }
     .application-fields p { margin:0 0 16px; }
     .application-fields label { display:block; margin-bottom:6px; color:var(--apply-text); font-size:.85rem; font-weight:600; }
-    .application-fields input:not([type=checkbox]),.application-fields textarea,.application-fields select { width:100%; padding:11px 14px; color:var(--apply-text); background:#fff; border:1px solid #D2CABB; border-radius:8px; font:inherit; line-height:1.5; }
-    .application-fields input:focus,.application-fields textarea:focus,.application-fields select:focus { outline:0; border-color:var(--apply-primary); box-shadow:0 0 0 3px rgba(61,107,94,.14); }
+    .application-fields input:not([type=checkbox]),.application-fields textarea,.application-fields select { width:100%; padding:11px 14px; color:var(--apply-text); background:#fff; border:1px solid #D0D5DD; border-radius:8px; font:inherit; line-height:1.5; }
+    .application-fields input:focus,.application-fields textarea:focus,.application-fields select:focus { outline:0; border-color:var(--apply-primary); box-shadow:0 0 0 3px rgba(24,119,242,.14); }
     .application-fields textarea { min-height:100px; resize:vertical; }
     .application-fields .helptext { display:block; margin-top:6px; color:var(--apply-soft); font-size:.78rem; }
     .application-fields .errorlist { margin:6px 0 0; padding:0; color:var(--apply-danger); list-style:none; font-size:.8rem; }

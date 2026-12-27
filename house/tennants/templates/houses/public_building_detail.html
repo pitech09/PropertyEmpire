@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ building.building_name }} · PropertyEmpire</title>
     <style>
-        :root { --blue:#1877f2; --green:#176b39; --ink:#172033; --muted:#667085; --line:#e4e7ec; --bg:#f5f7fb; }
+        :root { --blue:#1877f2; --green:#1877f2; --ink:#111827; --muted:#667085; --line:#e4e7ec; --bg:#f4f6f8; }
         * { box-sizing:border-box; }
         body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif; line-height:1.5; }
         a { color:inherit; }
@@ -26,7 +26,7 @@
         .house-body { padding:16px; } .house h3 { margin:0 0 4px; font-size:1.08rem; } .house p { margin:4px 0; color:var(--muted); font-size:.88rem; }
         .status { display:inline-flex; margin:10px 0; padding:4px 9px; border-radius:999px; font-size:.74rem; font-weight:750; } .available { color:var(--green); background:#e5f6eb; } .occupied { color:#8a2f2f; background:#fde8e8; }
         .contact { margin-top:13px; padding-top:13px; border-top:1px solid var(--line); } .contact p { margin:0 0 9px; font-size:.82rem; } .contact-actions { display:flex; flex-wrap:wrap; gap:8px; }
-        .button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 12px; border-radius:999px; font-size:.81rem; font-weight:750; text-decoration:none; } .call { color:var(--blue); background:#eaf2ff; } .whatsapp { color:var(--green); background:#e5f6eb; }
+        .button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 12px; border-radius:999px; font-size:.81rem; font-weight:750; text-decoration:none; } .apply { color:#fff; background:var(--blue); } .viewing { color:var(--blue); background:#eaf2ff; } .call { color:var(--blue); background:#eaf2ff; } .whatsapp { color:var(--green); background:#e5f6eb; }
         .empty { padding:24px; border:1px dashed var(--line); border-radius:12px; background:#fff; color:var(--muted); text-align:center; }
         @media (max-width:640px) { .page { padding:22px 14px 40px; } .overview { gap:7px; } .overview-item { padding:11px 8px; } .overview-item strong { font-size:1.1rem; } .overview-item span { font-size:.72rem; } .houses { grid-template-columns:1fr; } .contact .button { width:100%; } }
     </style>
@@ -50,7 +50,7 @@
                     <h3>House {{ house.house_number }}</h3>
                     <p>{{ house.house_size }} · M{{ house.house_rent_amount|floatformat:2 }}/month</p>
                     {% if house.occupation or house.has_active_tenant %}<span class="status occupied">Occupied</span>{% else %}<span class="status available">Available</span>{% endif %}
-                    {% if building.landlord_phone %}<div class="contact"><p>Landlord: <strong>{{ building.landlord_phone }}</strong></p><div class="contact-actions"><a class="button call" href="tel:{{ building.landlord_phone }}">Call</a>{% if building.landlord_whatsapp_url %}<a class="button whatsapp" href="{{ building.landlord_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</div></div>{% else %}<div class="contact"><p>The landlord has not added a public phone number yet.</p></div>{% endif %}
+                    <div class="contact"><p>{% if building.landlord_phone %}Landlord: <strong>{{ building.landlord_phone }}</strong>{% else %}The landlord has not added a public phone number yet.{% endif %}</p><div class="contact-actions"><a class="button apply" href="{% url 'rental_application_create' house.pk %}">Apply to rent</a><a class="button viewing" href="{% url 'showing_request_create' house.pk %}">Request viewing</a>{% if building.landlord_phone %}<a class="button call" href="tel:{{ building.landlord_phone }}">Call</a>{% endif %}{% if building.landlord_whatsapp_url %}<a class="button whatsapp" href="{{ building.landlord_whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</div></div>
                 </div>
             </article>
             {% endfor %}
