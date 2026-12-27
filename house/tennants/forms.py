@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from phonenumber_field.formfields import PhoneNumberField
 from django.utils import timezone
+from tennants.services.features import ALL_FEATURES, FEATURE_DESCRIPTIONS
 
 
 class RegistrationForm(UserCreationForm):
@@ -143,6 +144,41 @@ class ShowingRequestForm(forms.ModelForm):
         if requested_for <= timezone.now():
             raise forms.ValidationError("Choose a future date and time for the showing.")
         return requested_for
+
+
+class SubscriptionPlanAdminForm(forms.ModelForm):
+    """Edit plan entitlements with checkboxes instead of raw JSON."""
+
+    features = forms.MultipleChoiceField(
+        label="Included features",
+        choices=[
+            (
+                feature_key,
+                f"{feature_key.replace('_', ' ').title()} — "
+                f"{FEATURE_DESCRIPTIONS.get(feature_key, 'Subscription feature')}",
+            )
+            for feature_key in ALL_FEATURES
+        ],
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Select the features included in this plan. The selections are stored automatically; JSON syntax is not required.",
+    )
+
+    class Meta:
+        model = SubscriptionPlan
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        current_features = self.instance.features if self.instance and self.instance.pk else []
+        if isinstance(current_features, dict):
+            current_features = [key for key, enabled in current_features.items() if enabled]
+        self.initial["features"] = [
+            feature_key for feature_key in current_features if feature_key in dict(self.fields["features"].choices)
+        ]
+
+    def clean_features(self):
+        return list(self.cleaned_data.get("features", []))
 
 
 # ------------------------------

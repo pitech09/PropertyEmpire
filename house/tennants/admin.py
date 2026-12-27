@@ -24,6 +24,7 @@ import logging
 from tennants.services.tenant_accounts import create_tenant_login_user, send_tenant_credentials_sms
 from tennants.services.sms import TwilioNotificationService
 from tennants.services.subscriptions import mark_invoice_paid
+from tennants.forms import SubscriptionPlanAdminForm
 
 admin.site.site_header = 'House Administration'
 logger = logging.getLogger(__name__)
@@ -256,9 +257,17 @@ class InsightsAdmin(admin.ModelAdmin):
     list_display = ("__str__",)
 
 
-@admin.register(SubscriptionPlan, Subscription, SubscriptionChangeRequest, SubscriptionUsage)
+@admin.register(Subscription, SubscriptionChangeRequest, SubscriptionUsage)
 class SubscriptionAdmin(admin.ModelAdmin):
     list_display = ("__str__",)
+
+
+@admin.register(SubscriptionPlan)
+class SubscriptionPlanAdmin(admin.ModelAdmin):
+    form = SubscriptionPlanAdminForm
+    list_display = ("name", "category", "price", "billing_cycle", "is_active")
+    list_filter = ("category", "billing_cycle", "is_active")
+    search_fields = ("name", "slug")
 
 
 @admin.register(SubscriptionInvoice)
