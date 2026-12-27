@@ -5,9 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Account · PropertyEmpire</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="/media/logopp.png">
     <style>
         :root {
@@ -417,6 +414,10 @@
 
                 <form method="post">
                     {% csrf_token %}
+                    {% if selected_plan %}
+                        <input type="hidden" name="plan" value="{{ selected_plan.slug }}">
+                        <div class="alert-msg">You are starting a 14-day trial of the <strong>{{ selected_plan.name }}</strong> plan.</div>
+                    {% endif %}
 
                     <div class="form-group">
                         <label for="id_account_type" class="form-label">I am registering as</label>

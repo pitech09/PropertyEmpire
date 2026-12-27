@@ -165,23 +165,23 @@ def subscription_reactivate(request):
 
 
 @login_required
+@require_POST
 def subscription_request_change(request):
     _ensure_subscription_owner(request)
     subscription = current_subscription(request.user)
     if not subscription:
         return HttpResponseForbidden("No current subscription is available for this account.")
-    if request.method == "POST":
-        plan = get_object_or_404(SubscriptionPlan, pk=request.POST.get("plan_id"), is_active=True)
-        if plan.pk == subscription.plan_id:
-            messages.info(request, "This is already your current plan.")
-        else:
-            request_plan_change(
-                subscription=subscription,
-                requested_plan=plan,
-                requested_by=request.user,
-                note=request.POST.get("note", "").strip(),
-            )
-            messages.success(request, "Your plan change request was submitted for review.")
+    plan = get_object_or_404(SubscriptionPlan, pk=request.POST.get("plan_id"), is_active=True)
+    if plan.pk == subscription.plan_id:
+        messages.info(request, "This is already your current plan.")
+    else:
+        request_plan_change(
+            subscription=subscription,
+            requested_plan=plan,
+            requested_by=request.user,
+            note=request.POST.get("note", "").strip(),
+        )
+        messages.success(request, "Your plan change request was submitted for review.")
     return redirect("subscription_dashboard")
 
 

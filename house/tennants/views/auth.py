@@ -40,7 +40,8 @@ from tennants.forms import (
     SMSPasswordResetConfirmForm,
     SMSPasswordResetRequestForm,
 )
-from tennants.models import LandlordProfile, PasswordResetCode
+from tennants.models import LandlordProfile, PasswordResetCode, Subscription, SubscriptionPlan
+from tennants.services.subscriptions import start_trial
 from tennants.services.sms import TwilioNotificationService
 from django.shortcuts import render, redirect
 from django.db import transaction
@@ -158,23 +159,41 @@ class RegisterUserView(APIView):
     
 
 def register(request):
+    plan_slug = (request.POST.get("plan") or request.GET.get("plan") or "").strip()
+    selected_plan = SubscriptionPlan.objects.filter(slug=plan_slug, is_active=True).first() if plan_slug else None
     if request.method == "POST":
         form = RegistrationForm(request.POST)
+        if plan_slug and selected_plan is None:
+            form.add_error(None, "The selected subscription plan is no longer available. Please choose another plan.")
         if form.is_valid():
             user = form.save(commit=False)
             user.is_staff = False
             user.is_superuser = False
-            user.save()
             account_type = form.cleaned_data["account_type"]
-            if account_type == "owner":
-                LandlordProfile.objects.create(user=user, phone=form.cleaned_data["phone"])
-            ensure_role(user, account_type)
+            with transaction.atomic():
+                user.save()
+                if account_type == "owner":
+                    LandlordProfile.objects.create(user=user, phone=form.cleaned_data["phone"])
+                    if selected_plan:
+                        subscription = Subscription.objects.create(
+                            subscriber=user,
+                            plan=selected_plan,
+                            status="pending",
+                        )
+                        start_trial(subscription)
+                ensure_role(user, account_type)
             
             #  Automatically log the user in
             login(request, user)
             
             if account_type == "owner":
-                messages.success(request, "Welcome! Get started by adding your first building or property.")
+                if selected_plan:
+                    messages.success(
+                        request,
+                        f"Welcome! Your {selected_plan.name} plan is active for a 14-day trial.",
+                    )
+                else:
+                    messages.success(request, "Welcome! Get started by adding your first building or property.")
                 return redirect("dashboard")
             messages.success(request, "Your account is ready. Ask a property manager or landlord to invite you to a property.")
             return redirect("manager_dashboard")
@@ -182,7 +201,7 @@ def register(request):
     else:
         form = RegistrationForm()
     
-    return render(request, "register.html", {"form": form})
+    return render(request, "register.html", {"form": form, "selected_plan": selected_plan})
 
 
 def _find_user_for_sms_reset(identifier):

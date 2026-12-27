@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from tennants.models import Subscription, SubscriptionEvent, SubscriptionInvoice, SubscriptionPayment, SubscriptionPlan
+from tennants.models import LandlordProfile, Subscription, SubscriptionEvent, SubscriptionInvoice, SubscriptionPayment, SubscriptionPlan
 
 
 class SubscriptionUITests(TestCase):
@@ -114,6 +114,34 @@ class SubscriptionUITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No subscription yet")
         self.assertContains(response, self.plan.name)
+        self.assertNotContains(response, reverse("subscription_request_change"))
+
+    def test_plan_change_endpoint_requires_post(self):
+        self.login()
+        response = self.client.get(reverse("subscription_request_change"))
+        self.assertEqual(response.status_code, 405)
+
+    def test_owner_registration_starts_selected_plan_trial(self):
+        response = self.client.post(
+            f"{reverse('register')}?plan={self.plan.slug}",
+            {
+                "account_type": "owner",
+                "username": "new-owner",
+                "first_name": "New",
+                "last_name": "Owner",
+                "email": "new-owner@example.com",
+                "phone": "+26650000001",
+                "password1": "Strong-password-123!",
+                "password2": "Strong-password-123!",
+                "plan": self.plan.slug,
+            },
+        )
+        self.assertRedirects(response, reverse("dashboard"))
+        user = User.objects.get(username="new-owner")
+        subscription = Subscription.objects.get(subscriber=user)
+        self.assertEqual(subscription.plan_id, self.plan.pk)
+        self.assertEqual(subscription.status, "trialing")
+        self.assertTrue(LandlordProfile.objects.filter(user=user).exists())
 
     def test_public_pricing_is_available_anonymously_and_highlights_current_plan(self):
         response = self.client.get(reverse("pricing"))
