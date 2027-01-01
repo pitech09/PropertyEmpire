@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Choose payment method - PropertyEmpire{% endblock %}
+
+{% block extra_head %}
+<style>
+    .payment-start { max-width: 760px; margin: 0 auto; }
+    .payment-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; margin: 1rem 0 1.5rem; }
+    .payment-summary-item { padding: 1rem; border: 1px solid #d8e2f2; border-radius: 12px; background: #f8fbff; }
+    .payment-summary-label { color: #64748b; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .payment-summary-value { margin-top: .25rem; color: #142c59; font-weight: 800; }
+    .payment-methods { display: grid; gap: .75rem; margin: 1rem 0 1.25rem; }
+    .payment-method { display: flex; gap: .75rem; align-items: flex-start; padding: 1rem; border: 1px solid #d8e2f2; border-radius: 12px; cursor: pointer; }
+    .payment-method:has(input:checked) { border-color: #1877f2; background: #eff6ff; }
+    .payment-method strong { display: block; color: #142c59; }
+    .payment-method small { color: #64748b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="payment-start">
+    <div class="breadcrumb"><a href="{% url 'subscription_dashboard' %}">Subscription</a><span>/</span><span>Choose payment method</span></div>
+    <div class="page-header"><div><h1 class="page-title">Complete your <span>subscription</span></h1><p class="text-muted">Choose how you paid, then submit the transaction proof for verification.</p></div></div>
+
+    <section class="card">
+        <div class="card-header"><h2 class="card-title">{{ subscription.plan.name }} plan</h2><span class="badge badge-warning">Pending payment</span></div>
+        <div class="payment-summary">
+            <div class="payment-summary-item"><div class="payment-summary-label">Invoice</div><div class="payment-summary-value">{{ invoice.invoice_number }}</div></div>
+            <div class="payment-summary-item"><div class="payment-summary-label">Amount due</div><div class="payment-summary-value">M {{ invoice.balance_due|floatformat:2 }}</div></div>
+            <div class="payment-summary-item"><div class="payment-summary-label">Billing cycle</div><div class="payment-summary-value">{{ subscription.plan.get_billing_cycle_display }}</div></div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <h3>How did you pay?</h3>
+            <div class="payment-methods">
+                <label class="payment-method"><input type="radio" name="provider" value="mpesa" checked><span><strong>M-Pesa</strong><small>Pay the displayed PropertyEmpire M-Pesa number.</small></span></label>
+                <label class="payment-method"><input type="radio" name="provider" value="bank"><span><strong>Bank transfer</strong><small>Pay the displayed PropertyEmpire bank account.</small></span></label>
+                <label class="payment-method"><input type="radio" name="provider" value="manual"><span><strong>Other / manual</strong><small>Use this if the platform team gave you another payment instruction.</small></span></label>
+            </div>
+            <div class="alert alert-info">M-Pesa: <strong>{{ subscription_destination.mpesa_number|default:"Not configured" }}</strong>{% if subscription_destination.bank_account_number %} · Bank: <strong>{{ subscription_destination.bank_name }} — {{ subscription_destination.bank_account_number }}</strong>{% endif %}</div>
+            <button class="btn btn-primary" type="submit">Continue to payment proof</button>
+            <a class="btn btn-secondary" href="{% url 'subscription_dashboard' %}">Cancel</a>
+        </form>
+    </section>
+</div>
+{% endblock %}

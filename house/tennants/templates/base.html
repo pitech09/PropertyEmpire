@@ -1377,7 +1377,7 @@
         </div>
         {% endif %}
 
-        {% if not is_tenant_account %}{% if is_trialing and trial_days_left is not None %}<div class="trial-banner trial-banner--warning"><span>Your trial ends in {{ trial_days_left }} day{{ trial_days_left|pluralize }}.</span><a href="{% url 'subscription_dashboard' %}">Manage subscription</a></div>{% elif is_past_due %}<div class="trial-banner trial-banner--danger"><span>Payment overdue — pay now to keep access.</span><a href="{% url 'subscription_dashboard' %}">Pay now</a></div>{% elif is_expired %}<div class="trial-banner trial-banner--danger"><span>Your subscription has expired — resubscribe.</span><a href="{% url 'subscription_dashboard' %}">Resubscribe</a></div>{% endif %}{% endif %}
+        {% if not is_tenant_account %}{% if is_trialing and trial_days_left is not None %}<div class="trial-banner trial-banner--warning"><span>Your trial ends in {{ trial_days_left }} day{{ trial_days_left|pluralize }}.</span><a href="{% url 'subscription_dashboard' %}">Manage subscription</a></div>{% elif is_past_due %}<div class="trial-banner trial-banner--danger"><span>Payment overdue — pay now to restore access.</span><a href="{% url 'subscription_dashboard' %}">Pay now</a></div>{% elif is_expired %}<div class="trial-banner trial-banner--danger"><span>Your subscription has expired — resubscribe.</span><a href="{% url 'subscription_dashboard' %}">Resubscribe</a></div>{% endif %}{% endif %}
 
         {% block content %}{% endblock %}
     </main>

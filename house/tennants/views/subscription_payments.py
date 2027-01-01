@@ -105,7 +105,6 @@ def _payment_context(payment, *, error=""):
 
 
 @login_required
-@require_POST
 def subscription_initiate_payment(request, invoice_pk):
     _ensure_subscription_owner(request)
     invoice = get_object_or_404(
@@ -114,6 +113,15 @@ def subscription_initiate_payment(request, invoice_pk):
     )
     if not _owns_subscription(request.user, invoice.subscription):
         return HttpResponseForbidden("You are not authorised to pay this subscription invoice.")
+
+    if request.method != "POST":
+        if invoice.status != "pending":
+            return HttpResponseBadRequest("This invoice is no longer payable.")
+        return render(request, "subscriptions/payment_start.html", {
+            "invoice": invoice,
+            "subscription": invoice.subscription,
+            "subscription_destination": _subscription_destination(),
+        })
 
     provider = request.POST.get("provider", "mpesa").strip().lower()
     if provider not in {"mpesa", "bank", "manual"}:

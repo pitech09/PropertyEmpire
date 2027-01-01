@@ -383,7 +383,7 @@
                 </div>
 
                 <p class="auth-panel-trust">
-                    Free 14-day trial · No card required · Cancel anytime
+                    Free 32-day trial · No card required · Cancel anytime
                 </p>
             </aside>
 
@@ -416,7 +416,7 @@
                     {% csrf_token %}
                     {% if selected_plan %}
                         <input type="hidden" name="plan" value="{{ selected_plan.slug }}">
-                        <div class="alert-msg">You are starting a 14-day trial of the <strong>{{ selected_plan.name }}</strong> plan.</div>
+                        <div class="alert-msg">You are starting a 32-day trial of the <strong>{{ selected_plan.name }}</strong> plan.</div>
                     {% endif %}
 
                     <div class="form-group">

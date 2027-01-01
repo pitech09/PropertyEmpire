@@ -11,8 +11,8 @@ Add a feature by adding a constant, adding its fallback plan categories to
 superusers bypass all checks.  Backend code enforces access; templates may
 hide controls later, but they cannot enforce authorization.
 
-Past-due subscriptions retain features during their grace period.  Expired
-and cancelled subscriptions do not.
+Past-due subscriptions remain visible for payment recovery, but do not retain
+feature access. Expired and cancelled subscriptions do not either.
 """
 
 from tennants.models import OrganisationMembership, Subscription

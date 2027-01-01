@@ -1,22 +1,31 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Prefetch
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from tennants.models import SubscriptionEvent, SubscriptionPayment, SubscriptionPlan
+from tennants.models import Subscription, SubscriptionEvent, SubscriptionInvoice, SubscriptionPayment, SubscriptionPlan
 from tennants.services.features import (
     ALL_FEATURES,
     FEATURE_DESCRIPTIONS,
     plan_has_feature,
     subscription_for_entitlements,
 )
-from tennants.services.subscriptions import cancel, current_subscription, is_tenant_account, request_plan_change, record_usage
+from tennants.services.subscriptions import (
+    cancel,
+    create_invoice,
+    current_subscription,
+    is_tenant_account,
+    request_plan_change,
+    record_usage,
+)
 
 
 def _ensure_subscription_owner(request):
@@ -59,6 +68,7 @@ def _limit_context(subscription, limit_key, usage):
 def subscription_dashboard(request):
     _ensure_subscription_owner(request)
     subscription = subscription_for_entitlements(request.user)
+    active_subscription = current_subscription(request.user)
     plans = list(SubscriptionPlan.objects.filter(is_active=True).order_by("price", "name"))
     usage = None
     invoices = []
@@ -105,6 +115,9 @@ def subscription_dashboard(request):
     return render(request, "subscriptions/dashboard.html", {
         "subscription": subscription,
         "current_subscription": subscription,
+        "active_subscription": active_subscription,
+        "can_purchase_plan": not active_subscription and not (subscription and subscription.status == "past_due"),
+        "can_change_plan": bool(active_subscription),
         "current_plan": current_plan,
         "plans": plans,
         "usage": usage,
@@ -183,6 +196,40 @@ def subscription_request_change(request):
         )
         messages.success(request, "Your plan change request was submitted for review.")
     return redirect("subscription_dashboard")
+
+
+@login_required
+@require_POST
+def subscription_purchase(request):
+    """Create a pending subscription and its first invoice for a new buyer."""
+    _ensure_subscription_owner(request)
+    if current_subscription(request.user):
+        messages.info(request, "You already have a current subscription. Submit a plan-change request instead.")
+        return redirect("subscription_dashboard")
+    existing_subscription = subscription_for_entitlements(request.user)
+    if existing_subscription and existing_subscription.status == "past_due":
+        messages.error(request, "Please settle your overdue subscription before purchasing another plan.")
+        return redirect("subscription_dashboard")
+
+    plan = get_object_or_404(SubscriptionPlan, pk=request.POST.get("plan_id"), is_active=True)
+    if plan.price is None or plan.price <= 0:
+        messages.error(request, "This plan requires a custom quote. Please contact the platform team.")
+        return redirect("subscription_dashboard")
+
+    with transaction.atomic():
+        subscription = Subscription.objects.create(
+            subscriber=request.user,
+            plan=plan,
+            status="pending",
+        )
+        invoice, _created = create_invoice(
+            subscription,
+            period_start=timezone.localdate(),
+            period_end=timezone.localdate() + timedelta(days=30),
+        )
+
+    messages.success(request, f"Your {plan.name} subscription is ready. Complete payment to activate it.")
+    return redirect("subscription_pay", invoice_pk=invoice.pk)
 
 
 @login_required

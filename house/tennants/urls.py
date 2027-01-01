@@ -50,7 +50,7 @@ from tennants.views.marketplace import (
 from tennants.views.insights import institutional_dashboard, institutional_report_csv
 from tennants.views.subscriptions import (
     subscription_dashboard, subscription_request_change, subscription_record_usage,
-    subscription_cancel, subscription_reactivate,
+    subscription_cancel, subscription_reactivate, subscription_purchase,
 )
 from tennants.views.subscription_payments import (
     subscription_initiate_payment,
@@ -125,6 +125,7 @@ urlpatterns = [
     path('insights/institutional/export.csv', institutional_report_csv, name='institutional_report_csv'),
     path('subscriptions/', subscription_dashboard, name='subscription_dashboard'),
     path('subscriptions/request-change/', subscription_request_change, name='subscription_request_change'),
+    path('subscriptions/purchase/', subscription_purchase, name='subscription_purchase'),
     path('subscriptions/record-usage/', subscription_record_usage, name='subscription_record_usage'),
     path('subscriptions/cancel/', subscription_cancel, name='subscription_cancel'),
     path('subscriptions/reactivate/', subscription_reactivate, name='subscription_reactivate'),

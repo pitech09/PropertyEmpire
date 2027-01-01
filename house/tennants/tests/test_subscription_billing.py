@@ -17,6 +17,7 @@ from tennants.models import (
     SubscriptionPlan,
 )
 from tennants.services.subscriptions import (
+    TRIAL_DAYS,
     activate,
     cancel,
     create_invoice,
@@ -56,7 +57,7 @@ class SubscriptionBillingTests(DjangoTestCase):
         self.assertEqual(updated.status, "trialing")
         self.assertIsNotNone(updated.trial_started_at)
         self.assertIsNotNone(updated.trial_ends_at)
-        self.assertEqual((updated.trial_ends_at - updated.trial_started_at).days, 14)
+        self.assertEqual((updated.trial_ends_at - updated.trial_started_at).days, TRIAL_DAYS)
         self.assertEqual(SubscriptionEvent.objects.get().event_type, "trial_started")
 
     def test_start_trial_from_active_raises(self):

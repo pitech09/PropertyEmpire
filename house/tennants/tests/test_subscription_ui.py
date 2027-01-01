@@ -121,6 +121,19 @@ class SubscriptionUITests(TestCase):
         response = self.client.get(reverse("subscription_request_change"))
         self.assertEqual(response.status_code, 405)
 
+    def test_new_owner_can_purchase_selected_plan_from_dashboard(self):
+        self.login()
+        response = self.client.post(
+            reverse("subscription_purchase"),
+            {"plan_id": self.plan.pk},
+        )
+        subscription = Subscription.objects.get(subscriber=self.user)
+        invoice = SubscriptionInvoice.objects.get(subscription=subscription)
+        self.assertEqual(subscription.plan_id, self.plan.pk)
+        self.assertEqual(subscription.status, "pending")
+        self.assertEqual(invoice.amount_due, self.plan.price)
+        self.assertRedirects(response, reverse("subscription_pay", kwargs={"invoice_pk": invoice.pk}))
+
     def test_owner_registration_starts_selected_plan_trial(self):
         response = self.client.post(
             f"{reverse('register')}?plan={self.plan.slug}",

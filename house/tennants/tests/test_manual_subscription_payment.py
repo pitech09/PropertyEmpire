@@ -65,6 +65,13 @@ class ManualSubscriptionPaymentTests(TestCase):
         self.assertEqual(second.status_code, 302)
         self.assertEqual(SubscriptionPayment.objects.filter(invoice=self.invoice).count(), 1)
 
+    def test_get_pay_page_shows_payment_method_selection(self):
+        self.login_user()
+        response = self.client.get(reverse("subscription_pay", kwargs={"invoice_pk": self.invoice.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Choose payment method")
+        self.assertContains(response, "Continue to payment proof")
+
     def test_non_owner_cannot_initiate_or_submit_proof(self):
         self.client.login(username="other", password="pass")
         response = self.client.post(reverse("subscription_pay", kwargs={"invoice_pk": self.invoice.pk}), {"provider": "bank"})

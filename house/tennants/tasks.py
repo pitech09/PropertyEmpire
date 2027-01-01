@@ -111,7 +111,7 @@ def process_trial_expirations(self):
                 if not paid_drift:
                     sms = (
                         f"Your PropertyEmpire trial ended. Pay M{invoice.amount_due:,.2f} "
-                        f"at {subscription_payment_url(invoice)} within 7 days to keep access."
+                        f"at {subscription_payment_url(invoice)} within 7 days to restore access."
                     )
                 else:
                     logger.warning(
@@ -172,7 +172,7 @@ def process_renewals(self):
                     sms = (
                         f"Payment overdue. Pay M{balance:,.2f} at "
                         f"{subscription_payment_url(invoice)} "
-                        "within 7 days to keep access."
+                        "within 7 days to restore access."
                     )
                 elif period_end <= now + timedelta(days=3):
                     next_period_start = period_end.date()

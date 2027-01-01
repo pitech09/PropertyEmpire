@@ -21,7 +21,11 @@ from tennants.models import (
 from tennants.services.property_access import accessible_buildings
 
 
-ACTIVE_SUBSCRIPTION_STATUSES = ("trialing", "active", "past_due")
+TRIAL_DAYS = 32
+
+# Past-due subscriptions remain available for payment recovery, but do not
+# grant product features after the trial or paid period ends.
+ACTIVE_SUBSCRIPTION_STATUSES = ("trialing", "active")
 
 
 def is_tenant_account(user):
@@ -81,7 +85,7 @@ def current_subscription(user):
 
 
 @transaction.atomic
-def start_trial(subscription, trial_days=14):
+def start_trial(subscription, trial_days=TRIAL_DAYS):
     """Move pending to trialing and set dates; return it or raise ``ValueError``.
 
     The transition is not idempotent because repeating it would restart the

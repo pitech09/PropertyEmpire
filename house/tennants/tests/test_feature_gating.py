@@ -62,6 +62,10 @@ class FeatureEntitlementTests(TestCase):
         self.subscription(status="trialing", features=[Feature.TENANT_PORTAL])
         self.assertTrue(has_feature(self.user, Feature.TENANT_PORTAL))
 
+    def test_past_due_is_not_entitled_after_trial_or_paid_period_ends(self):
+        self.subscription(status="past_due", features=[Feature.TENANT_PORTAL])
+        self.assertFalse(has_feature(self.user, Feature.TENANT_PORTAL))
+
     def test_decorator_redirects_missing_feature(self):
         self.plan.category = "individual"
         self.plan.save(update_fields=["category"])

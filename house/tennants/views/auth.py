@@ -41,7 +41,7 @@ from tennants.forms import (
     SMSPasswordResetRequestForm,
 )
 from tennants.models import LandlordProfile, PasswordResetCode, Subscription, SubscriptionPlan
-from tennants.services.subscriptions import start_trial
+from tennants.services.subscriptions import TRIAL_DAYS, start_trial
 from tennants.services.sms import TwilioNotificationService
 from django.shortcuts import render, redirect
 from django.db import transaction
@@ -190,7 +190,7 @@ def register(request):
                 if selected_plan:
                     messages.success(
                         request,
-                        f"Welcome! Your {selected_plan.name} plan is active for a 14-day trial.",
+                        f"Welcome! Your {selected_plan.name} plan is active for a {TRIAL_DAYS}-day trial.",
                     )
                 else:
                     messages.success(request, "Welcome! Get started by adding your first building or property.")
