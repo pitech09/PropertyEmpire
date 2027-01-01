@@ -1,12 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}Owner Dashboard - PropertyEmpire{% endblock %}
+{% block title %}Platform Admin - PropertyEmpire{% endblock %}
+
+{% block extra_head %}
+<style>
+    .admin-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap: .8rem; }
+    .admin-action { display:flex; flex-direction:column; gap:.25rem; padding:1rem; border:1px solid var(--border-color, #d8e2f2); border-radius:12px; background:var(--surface, #fff); text-decoration:none; }
+    .admin-action strong { color:var(--text, #142c59); }
+    .admin-action span { color:var(--text-muted, #64748b); font-size:.84rem; }
+    .admin-action__count { color:var(--primary, #1877f2) !important; font-weight:700; }
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1 class="page-title">Owner <span>Dashboard</span></h1>
-    <a href="{% url 'admin:index' %}" class="btn btn-secondary">Django Admin</a>
+    <div>
+        <h1 class="page-title">Platform <span>Admin</span></h1>
+        <p class="text-muted">Manage PropertyEmpire operations from the application portal.</p>
+    </div>
 </div>
+
+<section class="card">
+    <div class="card-header">
+        <h2 class="card-title">Platform operations</h2>
+    </div>
+    <div class="admin-actions">
+        <a class="admin-action" href="{% url 'building_list' %}"><strong>Buildings</strong><span>Review all properties and units</span></a>
+        <a class="admin-action" href="{% url 'house_list' %}"><strong>Houses</strong><span>Inspect occupancy and rental units</span></a>
+        <a class="admin-action" href="{% url 'tenant_list' %}"><strong>Tenants</strong><span>Review tenant accounts and records</span></a>
+        <a class="admin-action" href="{% url 'payment_list' %}"><strong>Payments</strong><span>Review recorded rent payments</span></a>
+        <a class="admin-action" href="{% url 'payment_request_list' %}"><strong>Payment requests</strong><span>Approve or reject tenant requests</span>{% if pending_payment_request_count %}<span class="admin-action__count">{{ pending_payment_request_count }} pending</span>{% endif %}</a>
+        <a class="admin-action" href="{% url 'issue_list' %}"><strong>Maintenance</strong><span>Review platform maintenance reports</span>{% if pending_maintenance_count %}<span class="admin-action__count">{{ pending_maintenance_count }} pending</span>{% endif %}</a>
+        <a class="admin-action" href="{% url 'rental_application_list' %}"><strong>Rental applications</strong><span>Review public applications</span></a>
+        <a class="admin-action" href="{% url 'showing_request_list' %}"><strong>Showing requests</strong><span>Manage requested viewings</span></a>
+        <a class="admin-action" href="{% url 'reports' %}"><strong>Reports</strong><span>Open operational reports and exports</span></a>
+        <a class="admin-action" href="{% url 'pricing' %}"><strong>Subscription plans</strong><span>Review active pricing and features</span></a>
+        <a class="admin-action" href="{% url 'subscription_payments_verification' %}"><strong>Verify subscriptions</strong><span>Review payment proof and activate plans</span>{% if pending_subscription_payment_count %}<span class="admin-action__count">{{ pending_subscription_payment_count }} awaiting review</span>{% endif %}</a>
+    </div>
+</section>
 
 <div class="stats-grid">
     <div class="stat-card">

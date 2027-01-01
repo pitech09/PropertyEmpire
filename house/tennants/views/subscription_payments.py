@@ -1,5 +1,7 @@
 import logging
 import uuid
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
@@ -24,6 +26,8 @@ from tennants.services.subscriptions import initiate_subscription_payment, is_te
 
 
 logger = logging.getLogger(__name__)
+MAX_PROOF_FILE_BYTES = 10 * 1024 * 1024
+ALLOWED_PROOF_CONTENT_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
 
 
 def _is_platform_staff(user):
@@ -158,29 +162,29 @@ def subscription_payment_submit_proof(request, payment_pk):
         return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="Payment reference must be 128 characters or fewer."), status=400)
 
     try:
-        from decimal import Decimal, InvalidOperation
         amount = Decimal(amount_text)
     except (InvalidOperation, TypeError):
         amount = None
-    if amount is None or amount <= 0:
+    if amount is None or not amount.is_finite() or amount <= 0:
         return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="Enter a valid amount paid."), status=400)
-    if amount > payment.invoice.balance_due:
-        return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="The amount cannot exceed the invoice balance."), status=400)
+    if amount != payment.invoice.balance_due:
+        return render(
+            request,
+            "subscriptions/payment_instructions.html",
+            _payment_context(payment, error=f"Enter the full invoice balance: M{payment.invoice.balance_due:,.2f}."),
+            status=400,
+        )
 
     if SubscriptionPayment.objects.filter(provider_reference=reference).exclude(pk=payment.pk).exists():
         return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="This payment reference has already been submitted."), status=400)
 
     uploaded = request.FILES.get("proof_file")
-    file_info = None
     if uploaded:
-        stored_name = default_storage.save(
-            f"subscription_proofs/{uuid.uuid4().hex}_{uploaded.name}", uploaded
-        )
-        file_info = {
-            "name": stored_name,
-            "size": uploaded.size,
-            "content_type": uploaded.content_type or "",
-        }
+        content_type = (uploaded.content_type or "").lower()
+        if uploaded.size > MAX_PROOF_FILE_BYTES:
+            return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="Proof files must be 10 MB or smaller."), status=400)
+        if content_type not in ALLOWED_PROOF_CONTENT_TYPES:
+            return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="Upload a PDF, JPG, PNG, or WebP proof file."), status=400)
 
     raw_response = dict(payment.raw_response or {})
     raw_response.update({
@@ -188,19 +192,32 @@ def subscription_payment_submit_proof(request, payment_pk):
         "reference": reference,
         "submitted_amount": str(amount),
     })
-    if file_info:
-        raw_response["proof_file"] = file_info
+    stored_name = None
     try:
         with transaction.atomic():
             locked = SubscriptionPayment.objects.select_for_update().get(pk=payment.pk)
             if locked.status != "pending_verification":
                 return HttpResponseBadRequest("This payment is no longer awaiting proof.")
+            if uploaded:
+                suffix = Path(uploaded.name).suffix.lower()
+                stored_name = default_storage.save(
+                    f"subscription_proofs/{uuid.uuid4().hex}{suffix}", uploaded
+                )
+                raw_response["proof_file"] = {
+                    "name": stored_name,
+                    "size": uploaded.size,
+                    "content_type": uploaded.content_type or "",
+                }
             locked.provider_reference = reference
             locked.amount = amount
             locked.raw_response = raw_response
             locked.save(update_fields=["provider_reference", "amount", "raw_response"])
-    except IntegrityError:
-        return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="This payment reference has already been submitted."), status=400)
+    except Exception as exc:
+        if stored_name:
+            default_storage.delete(stored_name)
+        if isinstance(exc, IntegrityError):
+            return render(request, "subscriptions/payment_instructions.html", _payment_context(payment, error="This payment reference has already been submitted."), status=400)
+        raise
 
     messages.success(request, "Proof submitted. We'll verify and activate your subscription shortly.")
     return redirect("subscription_dashboard")
@@ -237,17 +254,18 @@ def subscription_payment_approve(request, payment_pk):
     if not _is_platform_staff(request.user):
         return HttpResponseForbidden("Only PropertyEmpire platform staff can verify subscriptions.")
     payment = get_object_or_404(SubscriptionPayment, pk=payment_pk)
-    with transaction.atomic():
-        locked = SubscriptionPayment.objects.select_for_update().select_related(
-            "invoice", "invoice__subscription", "invoice__subscription__plan"
-        ).get(pk=payment.pk)
-        if locked.status != "pending_verification":
-            messages.warning(request, "This subscription payment was already reviewed.")
-            return redirect("subscription_payment_detail", payment_pk=locked.pk)
-        locked.status = "settled"
-        locked.settled_at = timezone.now()
-        locked.save(update_fields=["status", "settled_at"])
-        mark_invoice_paid(locked.invoice, locked)
+    try:
+        with transaction.atomic():
+            locked = SubscriptionPayment.objects.select_for_update().select_related(
+                "invoice", "invoice__subscription", "invoice__subscription__plan"
+            ).get(pk=payment.pk)
+            if locked.status != "pending_verification":
+                messages.warning(request, "This subscription payment was already reviewed.")
+                return redirect("subscription_payment_detail", payment_pk=locked.pk)
+            mark_invoice_paid(locked.invoice, locked)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("subscription_payment_detail", payment_pk=payment.pk)
     logger.info("Subscription payment %s approved by %s", payment.pk, request.user.pk)
     _send_status_sms(locked)
     messages.success(request, "Subscription payment approved and subscription activated.")

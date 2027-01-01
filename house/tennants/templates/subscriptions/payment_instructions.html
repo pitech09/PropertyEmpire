@@ -36,9 +36,9 @@
     <h2 class="card-title">Submit proof of payment</h2>
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        <div class="form-group"><label class="form-label" for="amount">Amount paid</label><input class="form-control" id="amount" name="amount" type="number" min="0.01" max="{{ invoice.balance_due }}" step="0.01" value="{{ payment.amount }}" required></div>
+        <div class="form-group"><label class="form-label" for="amount">Amount paid</label><input class="form-control" id="amount" name="amount" type="number" min="{{ invoice.balance_due }}" max="{{ invoice.balance_due }}" step="0.01" value="{{ payment.amount }}" required><small class="text-muted">The full invoice balance is required before activation.</small></div>
         <div class="form-group"><label class="form-label" for="reference">Transaction reference</label><input class="form-control" id="reference" name="reference" maxlength="128" required placeholder="e.g. M-Pesa or bank reference"></div>
-        <div class="form-group"><label class="form-label" for="proof_file">Proof file (optional)</label><input class="form-control" id="proof_file" name="proof_file" type="file"></div>
+        <div class="form-group"><label class="form-label" for="proof_file">Proof file (optional)</label><input class="form-control" id="proof_file" name="proof_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><small class="text-muted">PDF, JPG, PNG, or WebP up to 10 MB.</small></div>
         <button class="btn btn-primary" type="submit">Submit proof</button>
         <a class="btn btn-secondary" href="{% url 'subscription_dashboard' %}">Cancel</a>
     </form>

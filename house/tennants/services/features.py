@@ -43,15 +43,18 @@ class Feature:
 
 
 FEATURE_MAP = {
-    Feature.SMS_RENT_REMINDERS: ["professional", "enterprise"],
-    Feature.TENANT_PORTAL: ["individual", "professional", "enterprise"],
-    Feature.MAINTENANCE_WORK_ORDERS: ["individual", "professional", "enterprise"],
-    Feature.VENDOR_BIDDING: ["professional", "enterprise"],
-    Feature.ADVANCED_REPORTING: ["professional", "enterprise", "institutional"],
-    Feature.MULTI_STAFF: ["professional", "enterprise"],
-    Feature.LEASE_MANAGEMENT: ["individual", "professional", "enterprise"],
-    Feature.MARKETPLACE_PUBLISH: ["marketplace", "professional", "enterprise"],
-    Feature.INVESTMENT_ANALYTICS: ["professional", "enterprise", "institutional"],
+    # Starter: the core rental-management workflow.
+    Feature.TENANT_PORTAL: ["starter", "standard", "professional"],
+    Feature.MAINTENANCE_WORK_ORDERS: ["starter", "standard", "professional"],
+    Feature.LEASE_MANAGEMENT: ["starter", "standard", "professional"],
+    # Standard: core workflows plus automation, collaboration, and reporting.
+    Feature.SMS_RENT_REMINDERS: ["standard", "professional"],
+    Feature.VENDOR_BIDDING: ["standard", "professional"],
+    Feature.ADVANCED_REPORTING: ["standard", "professional"],
+    Feature.MULTI_STAFF: ["standard", "professional"],
+    # Professional: the complete product catalogue.
+    Feature.MARKETPLACE_PUBLISH: ["professional"],
+    Feature.INVESTMENT_ANALYTICS: ["professional"],
 }
 
 ALL_FEATURES = tuple(FEATURE_MAP)

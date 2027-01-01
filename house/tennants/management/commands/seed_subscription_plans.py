@@ -8,7 +8,7 @@ PLANS = (
     {
         "name": "Starter",
         "slug": "starter",
-        "category": "individual",
+        "category": "starter",
         "price": "150.00",
         "billing_cycle": "monthly",
         "property_limit": 5,
@@ -16,6 +16,24 @@ PLANS = (
         "features": [
             "tenant_portal",
             "maintenance_work_orders",
+            "lease_management",
+        ],
+    },
+    {
+        "name": "Standard",
+        "slug": "standard",
+        "category": "standard",
+        "price": "300.00",
+        "billing_cycle": "monthly",
+        "property_limit": 10,
+        "user_limit": 3,
+        "features": [
+            "sms_rent_reminders",
+            "tenant_portal",
+            "maintenance_work_orders",
+            "vendor_bidding",
+            "advanced_reporting",
+            "multi_staff",
             "lease_management",
         ],
     },
@@ -39,61 +57,6 @@ PLANS = (
             "investment_analytics",
         ],
     },
-    {
-        "name": "Enterprise",
-        "slug": "enterprise",
-        "category": "enterprise",
-        "price": "1200.00",
-        "billing_cycle": "monthly",
-        "property_limit": None,
-        "user_limit": None,
-        "features": [
-            "sms_rent_reminders",
-            "tenant_portal",
-            "maintenance_work_orders",
-            "vendor_bidding",
-            "advanced_reporting",
-            "multi_staff",
-            "lease_management",
-            "marketplace_publish",
-            "investment_analytics",
-        ],
-    },
-    {
-        "name": "Marketplace",
-        "slug": "marketplace",
-        "category": "marketplace",
-        "price": "300.00",
-        "billing_cycle": "monthly",
-        "property_limit": 10,
-        "user_limit": 2,
-        "features": [
-            "tenant_portal",
-            "maintenance_work_orders",
-            "lease_management",
-            "marketplace_publish",
-            "investment_analytics",
-        ],
-    },
-    {
-        "name": "Institutional",
-        "slug": "institutional",
-        "category": "institutional",
-        "price": "2500.00",
-        "billing_cycle": "monthly",
-        "property_limit": None,
-        "user_limit": None,
-        "features": [
-            "tenant_portal",
-            "maintenance_work_orders",
-            "vendor_bidding",
-            "advanced_reporting",
-            "multi_staff",
-            "lease_management",
-            "marketplace_publish",
-            "investment_analytics",
-        ],
-    },
 )
 
 
@@ -102,6 +65,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        active_slugs = {plan["slug"] for plan in PLANS}
+        SubscriptionPlan.objects.exclude(slug__in=active_slugs).update(is_active=False)
         for plan_data in PLANS:
             slug = plan_data["slug"]
             plan, created = SubscriptionPlan.objects.update_or_create(

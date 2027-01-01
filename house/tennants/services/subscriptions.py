@@ -257,7 +257,20 @@ def mark_invoice_paid(invoice, payment=None):
         "subscription__plan"
     ).get(pk=invoice.pk)
     if locked_invoice.status == "paid":
+        if payment is not None and payment.status != "settled":
+            raise ValueError("This subscription invoice has already been paid.")
         return locked_invoice
+    if locked_invoice.status != "pending":
+        raise ValueError("Only a pending subscription invoice can be paid.")
+
+    subscription = locked_invoice.subscription
+    if subscription.status not in {"pending", "trialing", "past_due", "active"}:
+        raise ValueError("This subscription is no longer eligible for payment activation.")
+    if payment is not None:
+        if payment.invoice_id != locked_invoice.pk:
+            raise ValueError("The payment does not belong to this invoice.")
+        if payment.amount != locked_invoice.balance_due:
+            raise ValueError("The payment amount must match the invoice balance.")
 
     now = timezone.now()
     locked_invoice.status = "paid"
@@ -270,7 +283,6 @@ def mark_invoice_paid(invoice, payment=None):
         payment.settled_at = now
         payment.save(update_fields=["status", "settled_at"])
 
-    subscription = locked_invoice.subscription
     if subscription.status in {"pending", "trialing", "past_due"}:
         activate(subscription)
     elif subscription.status == "active":

@@ -80,13 +80,37 @@ class ManualSubscriptionPaymentTests(TestCase):
     def test_proof_submission_stores_reference_and_amount_without_settling(self):
         self.initiate()
         payment = SubscriptionPayment.objects.get(invoice=self.invoice)
-        response = self.submit_proof(payment, amount="75.00")
+        response = self.submit_proof(payment, amount="100.00")
         self.assertEqual(response.status_code, 302)
         payment.refresh_from_db()
         self.assertEqual(payment.status, "pending_verification")
         self.assertEqual(payment.provider_reference, "MPESA-123")
-        self.assertEqual(payment.amount, Decimal("75.00"))
-        self.assertEqual(payment.raw_response["submitted_amount"], "75.00")
+        self.assertEqual(payment.amount, Decimal("100.00"))
+        self.assertEqual(payment.raw_response["submitted_amount"], "100.00")
+
+    def test_partial_proof_is_rejected_before_verification(self):
+        self.initiate()
+        payment = SubscriptionPayment.objects.get(invoice=self.invoice)
+        response = self.submit_proof(payment, amount="75.00")
+        self.assertEqual(response.status_code, 400)
+        payment.refresh_from_db()
+        self.assertIsNone(payment.provider_reference)
+
+    def test_approval_rejects_tampered_partial_payment(self):
+        self.initiate()
+        payment = SubscriptionPayment.objects.get(invoice=self.invoice)
+        payment.amount = Decimal("75.00")
+        payment.provider_reference = "MPESA-TAMPERED"
+        payment.save(update_fields=["amount", "provider_reference"])
+        self.login_staff()
+        response = self.client.post(reverse("subscription_payment_approve", kwargs={"payment_pk": payment.pk}))
+        self.assertEqual(response.status_code, 302)
+        payment.refresh_from_db()
+        self.invoice.refresh_from_db()
+        self.subscription.refresh_from_db()
+        self.assertEqual(payment.status, "pending_verification")
+        self.assertEqual(self.invoice.status, "pending")
+        self.assertEqual(self.subscription.status, "pending")
 
     def test_duplicate_reference_is_rejected(self):
         self.initiate()

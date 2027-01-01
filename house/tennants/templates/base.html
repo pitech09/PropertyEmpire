@@ -1325,9 +1325,9 @@
             <div class="navbar-menu" id="navbarMenu">
             <ul class="navbar-nav">
                 {% if request.user.is_staff or request.user.is_superuser %}
-                <li><a href="{% url 'owner_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'owner_dashboard' %}active{% endif %}">Owner</a></li>
+                <li><a href="{% url 'owner_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'owner_dashboard' %}active{% endif %}">Platform admin</a></li>
                 <li><a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">App</a></li>
-                <li><a href="{% url 'admin:index' %}" class="nav-link">Admin</a></li>
+                <li><a href="{% url 'subscription_payments_verification' %}" class="nav-link {% if 'subscription_payment' in request.resolver_match.url_name %}active{% endif %}">Verify payments</a></li>
                 {% elif request.user.tenant_set.exists %}
                 <li><a href="{% url 'tenant_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'tenant_dashboard' %}active{% endif %}">Dashboard</a></li>
                 <li><a href="{% url 'report_issue' %}" class="nav-link {% if request.resolver_match.url_name == 'report_issue' %}active{% endif %}">Report Issue</a></li>

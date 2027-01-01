@@ -9,7 +9,8 @@ from rest_framework import serializers, generics
 from rest_framework.filters import OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from tennants.models import (Tenant, House, HouseImage, Payment, FlatBuilding, RentCharge,
-                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership, MaintenanceBid, SubscriptionPlan)
+                             Issue, PaymentRequest, LandlordProfile, PropertyOwnership, MaintenanceBid,
+                             SubscriptionPlan, SubscriptionPayment)
 from tennants.serializers import (TenantSerializer, HouseSerializer, PaymentSerializer,
                           FlatBuildingSerializer, RegisterAdminSerializer, AdminLoginSerializer, ForgotPasswordSerializer)
 import logging
@@ -834,6 +835,9 @@ def owner_dashboard(request):
         "maintenance_report_count": Issue.objects.count(),
         "pending_maintenance_count": Issue.objects.filter(status="pending").count(),
         "approved_maintenance_count": Issue.objects.filter(status="approved").count(),
+        "pending_subscription_payment_count": SubscriptionPayment.objects.filter(
+            status="pending_verification"
+        ).count(),
         # Rental (houses) totals
         "total_collected": total_collected,
         "total_outstanding": total_outstanding,

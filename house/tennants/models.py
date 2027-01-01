@@ -428,6 +428,8 @@ class MarketInsightSnapshot(models.Model):
 
 class SubscriptionPlan(models.Model):
     CATEGORY_CHOICES = [
+        ("starter", "Starter"),
+        ("standard", "Standard"),
         ("individual", "Individual landlord"),
         ("professional", "Professional manager"),
         ("enterprise", "Enterprise"),
